@@ -18,6 +18,31 @@ export interface CharacterTemplate {
 }
 
 /**
+ * Loads a glTF model. Hosts that cannot serve `.glb` files (such as Claude
+ * artifacts) get the same model as base64 text in `<url>.b64.txt`.
+ *
+ * @param url - The model URL, relative to the base URL.
+ * @param baseUrl - The page's base URL.
+ * @returns The parsed model.
+ */
+async function loadModel(
+  url: string,
+  baseUrl: string,
+): Promise<Awaited<ReturnType<GLTFLoader['loadAsync']>>> {
+  const loader = new GLTFLoader();
+  try {
+    return await loader.loadAsync(new URL(url, baseUrl).href);
+  } catch (error) {
+    const response = await fetch(new URL(`${url}.b64.txt`, baseUrl).href);
+    if (!response.ok) throw error;
+    const binary = atob((await response.text()).trim());
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return loader.parseAsync(bytes.buffer, '');
+  }
+}
+
+/**
  * Loads a character set (W13) and calibrates sitting: it poses a probe in the
  * sitting clip and measures where the hips land, so seated robots end up on
  * their seat whatever the model's proportions.
@@ -30,7 +55,7 @@ export async function loadCharacter(
   set: CharacterSet,
   baseUrl: string,
 ): Promise<CharacterTemplate> {
-  const gltf = await new GLTFLoader().loadAsync(new URL(set.url, baseUrl).href);
+  const gltf = await loadModel(set.url, baseUrl);
   const byName = new Map(gltf.animations.map((clip) => [clip.name, clip]));
   const clip = (role: ClipRole): THREE.AnimationClip => {
     const found = byName.get(set.clips[role]);

@@ -1,0 +1,374 @@
+import {
+  CATEGORIES,
+  HASH_LENGTH,
+  OfficeConfigSchema,
+  slugify,
+  ViewerMessageSchema,
+  type Category,
+  type OfficeConfig,
+  type RobotStatus,
+  type ViewerMessage,
+} from '@hivefloor/schema';
+import type { OfficeSource, SourceEvents } from './source';
+
+/**
+ * Studio mode: the office as a company of automated projects. Each project is a
+ * floor, each of its teams a room, each scheduled agent a robot at a desk.
+ *
+ * The page runs as a Claude artifact and reads two collections from the
+ * artifact's database:
+ *
+ * - `projects/<id>`: `{ name, floor, color, teams: string[] }`, one per floor.
+ * - `agents/<id>`: `{ name, project, team, state, cat, goal, updatedAt }`,
+ *   written by each agent at the start and end of its run.
+ *
+ * Both are untrusted: every field is checked before it reaches the scene.
+ */
+
+/** Rooms on one floor: two bays of two facing rooms. A project has at most this many teams. */
+export const ROOMS_PER_FLOOR = 4;
+/** Floors the studio shows. */
+export const MAX_FLOORS = 8;
+
+/** A project as the studio draws it: one floor and its teams. */
+export interface StudioProject {
+  readonly id: string;
+  readonly name: string;
+  readonly floor: number;
+  readonly color: string;
+  readonly teams: readonly string[];
+}
+
+/** The projects shown before the database answers, and when it holds none. */
+export const DEFAULT_PROJECTS: readonly StudioProject[] = [
+  { id: 'hq', name: 'HQ', floor: 0, color: '#7fd1a8', teams: ['Project management'] },
+  {
+    id: 'roblox',
+    name: 'Roblox',
+    floor: 1,
+    color: '#6ea8fe',
+    teams: ['Trend watch', 'Game dev', 'QA', 'Producer'],
+  },
+  { id: 'shop', name: 'Shop', floor: 2, color: '#b79cf2', teams: ['Products', 'Pinterest'] },
+];
+
+/** The office config for studio mode. */
+export const STUDIO_CONFIG: OfficeConfig = OfficeConfigSchema.parse({
+  v: 1,
+  title: 'Agent studio',
+  owner: 'Projects building hub',
+  timezone: 'Europe/Paris',
+  publicProjects: [],
+  privateRoom: { name: 'Lobby', color: '#8d94ab', visible: true },
+  agentTypes: ['Helper'],
+  presence: { idleAfterSec: 180, awayAfterSec: 900, leaveAfterSec: 3600 },
+  layout: {
+    roomsPerFloor: ROOMS_PER_FLOOR,
+    desksPerRow: 3,
+    maxRowsPerRoom: 4,
+    maxVisibleRooms: ROOMS_PER_FLOOR * MAX_FLOORS,
+    maxRenderedRobots: 60,
+  },
+});
+
+/** A database document. Its data comes from the database: untrusted. */
+export interface StudioDoc {
+  readonly id: string;
+  readonly data: Record<string, unknown>;
+}
+
+/** A run with no news for this long is treated as stopped. */
+export const STALE_AFTER_SEC = 3 * 3600;
+/** A finished agent sits idle at its desk this long, then goes for coffee. */
+export const IDLE_FOR_SEC = 6 * 3600;
+
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * A stable 6-hex-digit robot key for an agent id.
+ *
+ * @param id - The agent's document id.
+ * @returns The key.
+ */
+export function agentKey(id: string): string {
+  let h = 2166136261;
+  for (const ch of id) {
+    h ^= ch.codePointAt(0) ?? 0;
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0').slice(0, HASH_LENGTH);
+}
+
+function text(value: unknown, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  let plain = '';
+  for (const c of value) plain += c < ' ' || c === '\u007f' ? ' ' : c;
+  const clean = plain.replace(/https?:\/\/\S+/g, '').trim();
+  return clean.length > 0 ? clean.slice(0, max).trim() : undefined;
+}
+
+function seconds(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return Math.floor(value > 1e12 ? value / 1000 : value);
+  }
+  if (typeof value === 'string') {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? undefined : Math.floor(ms / 1000);
+  }
+  return undefined;
+}
+
+/**
+ * Reads the `projects` collection, falling back to {@link DEFAULT_PROJECTS}.
+ * Each floor holds one project; later duplicates of a floor are dropped.
+ *
+ * @param docs - The `projects` collection.
+ * @returns The projects, by floor.
+ */
+export function readProjects(docs: readonly StudioDoc[]): StudioProject[] {
+  const byFloor = new Map<number, StudioProject>();
+  for (const doc of [...docs].sort((a, b) => a.id.localeCompare(b.id))) {
+    const name = text(doc.data['name'], 24);
+    const floor = doc.data['floor'];
+    if (name === undefined || typeof floor !== 'number' || !Number.isInteger(floor)) continue;
+    if (floor < 0 || floor >= MAX_FLOORS || byFloor.has(floor)) continue;
+    const color =
+      typeof doc.data['color'] === 'string' && COLOR.test(doc.data['color'])
+        ? doc.data['color']
+        : '#8d94ab';
+    const rawTeams = Array.isArray(doc.data['teams']) ? doc.data['teams'] : [];
+    const teams = [
+      ...new Set(rawTeams.map((t) => text(t, 14)).filter((t): t is string => t !== undefined)),
+    ].slice(0, ROOMS_PER_FLOOR);
+    byFloor.set(floor, {
+      id: slugify(doc.id) || `floor-${String(floor)}`,
+      name,
+      floor,
+      color,
+      teams: teams.length > 0 ? teams : ['Team'],
+    });
+  }
+  const projects = [...byFloor.values()];
+  return projects.length > 0 ? projects.sort((a, b) => a.floor - b.floor) : [...DEFAULT_PROJECTS];
+}
+
+/**
+ * Where an agent's robot is right now.
+ *
+ * @param state - What the agent last wrote: working, waiting, error, done or paused.
+ * @param age - Seconds since it last wrote.
+ * @returns The robot's status.
+ */
+export function statusOf(state: string | undefined, age: number): RobotStatus {
+  if (state === 'paused') return 'away';
+  if (state === 'working') return age < STALE_AFTER_SEC ? 'working' : 'away';
+  if (state === 'waiting' || state === 'error') return 'waiting';
+  return age < IDLE_FOR_SEC ? 'idle' : 'away';
+}
+
+interface RoomSpot {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly slot: number;
+}
+
+function roomsOf(projects: readonly StudioProject[]): RoomSpot[] {
+  return projects.flatMap((project) =>
+    project.teams.map((team, index) => ({
+      id: slugify(`${project.id} ${team}`),
+      name: `${project.name} · ${team}`.slice(0, 40),
+      color: project.color,
+      slot: project.floor * ROOMS_PER_FLOOR + index,
+    })),
+  );
+}
+
+function findRoom(
+  rooms: readonly RoomSpot[],
+  projects: readonly StudioProject[],
+  data: Record<string, unknown>,
+): RoomSpot | undefined {
+  const project = text(data['project'], 40)?.toLowerCase();
+  const team = (text(data['team'], 40) ?? text(data['room'], 40))?.toLowerCase();
+  const owner = projects.find((p) => p.name.toLowerCase() === project || p.id === project);
+  const candidates = owner
+    ? rooms.filter(
+        (r) =>
+          r.slot >= owner.floor * ROOMS_PER_FLOOR && r.slot < (owner.floor + 1) * ROOMS_PER_FLOOR,
+      )
+    : rooms;
+  return (
+    candidates.find((r) => team !== undefined && r.name.toLowerCase().endsWith(`· ${team}`)) ??
+    (owner ? candidates[0] : undefined)
+  );
+}
+
+/**
+ * Builds the office snapshot from the projects and the agents' documents.
+ *
+ * @param projectDocs - The `projects` collection.
+ * @param agentDocs - The `agents` collection.
+ * @param now - The current time in Unix seconds.
+ * @returns A snapshot message, validated against the contract.
+ */
+export function studioSnapshot(
+  projectDocs: readonly StudioDoc[],
+  agentDocs: readonly StudioDoc[],
+  now: number,
+): ViewerMessage | undefined {
+  const projects = readProjects(projectDocs);
+  const rooms = roomsOf(projects);
+  const desks = new Map<string, number>();
+  const used = new Set<string>();
+  const robots = [...agentDocs]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((doc) => {
+      const spot = findRoom(rooms, projects, doc.data);
+      const room = spot?.id ?? 'private';
+      let key = agentKey(doc.id);
+      while (used.has(key)) key = agentKey(key + doc.id);
+      used.add(key);
+      const desk = desks.get(room) ?? 0;
+      desks.set(room, desk + 1);
+      const at = seconds(doc.data['updatedAt']) ?? now;
+      const status = statusOf(text(doc.data['state'], 20), Math.max(0, now - at));
+      const rawCat = text(doc.data['cat'], 20);
+      const cat: Category | undefined = CATEGORIES.find((c) => c === rawCat);
+      const name = text(doc.data['name'], 28);
+      const goal = text(doc.data['goal'], 60);
+      const label = name && goal ? `${name}: ${goal}`.slice(0, 60) : (goal ?? name);
+      return {
+        key,
+        role: 'claude',
+        room,
+        desk,
+        ...(label ? { goal: label } : {}),
+        status,
+        ...(cat && status === 'working' ? { cat } : {}),
+        since: Math.min(at, now),
+      };
+    });
+  const lobbyUsed = robots.some((r) => r.room === 'private');
+  const drawn = [
+    ...(lobbyUsed
+      ? [
+          {
+            id: 'private',
+            name: STUDIO_CONFIG.privateRoom.name,
+            color: STUDIO_CONFIG.privateRoom.color,
+            slot: (Math.max(...projects.map((p) => p.floor)) + 1) * ROOMS_PER_FLOOR,
+          },
+        ]
+      : []),
+    ...rooms,
+  ].map((room) => ({
+    id: room.id,
+    name: room.name,
+    color: room.color,
+    slot: room.slot,
+    floor: Math.floor(room.slot / ROOMS_PER_FLOOR),
+    rows: Math.min(4, Math.max(1, Math.ceil((desks.get(room.id) ?? 1) / 3))),
+    lit: robots.some((r) => r.room === room.id && r.status !== 'away'),
+  }));
+  const parsed = ViewerMessageSchema.safeParse({
+    type: 'snapshot',
+    v: 1,
+    at: now,
+    rooms: drawn,
+    robots,
+    today: [],
+  });
+  return parsed.success ? parsed.data : undefined;
+}
+
+interface Snap {
+  docs: { id: string; data(): Record<string, unknown> }[];
+}
+
+/** The part of the artifact runtime's database this source uses. */
+interface StudioDb {
+  collection(path: string): {
+    onSnapshot(next: (snap: Snap) => void, error?: (e: unknown) => void): () => void;
+  };
+}
+
+interface ClaudeRuntime {
+  use(name: string): Promise<unknown>;
+}
+
+/**
+ * Finds the Claude artifact runtime, when the page runs as an artifact.
+ *
+ * @returns The runtime, or `undefined`.
+ */
+export function studioRuntime(): ClaudeRuntime | undefined {
+  const runtime = (globalThis as { claude?: unknown }).claude;
+  if (typeof runtime === 'object' && runtime !== null && 'use' in runtime) {
+    const use = runtime.use;
+    if (typeof use === 'function') return runtime as ClaudeRuntime;
+  }
+  return undefined;
+}
+
+/** Feeds the office from the artifact's database. */
+export class StudioSource implements OfficeSource {
+  /** @param runtime - The artifact runtime (`window.claude`). */
+  constructor(private readonly runtime: ClaudeRuntime) {}
+
+  /**
+   * Subscribes to `projects` and `agents`, and refreshes every minute so robots
+   * age from working to idle to coffee.
+   *
+   * @param events - Callbacks for messages and state changes.
+   * @returns A function that stops it.
+   */
+  start(events: SourceEvents): () => void {
+    let projects: StudioDoc[] = [];
+    let agents: StudioDoc[] = [];
+    let stopped = false;
+    const stops: (() => void)[] = [];
+    const now = (): number => Math.floor(Date.now() / 1000);
+    const emit = (): void => {
+      const message = studioSnapshot(projects, agents, now());
+      if (message) events.message(message);
+    };
+    const read = (snap: Snap): StudioDoc[] =>
+      snap.docs.map((d) => ({ id: d.id, data: { ...d.data() } }));
+    events.state('connecting');
+    emit();
+    const timer = setInterval(emit, 60_000);
+    void this.runtime.use('db').then(
+      (db) => {
+        if (stopped) return;
+        if (db === null || typeof db !== 'object') {
+          events.state('closed');
+          return;
+        }
+        const store = db as StudioDb;
+        const fail = (): void => {
+          events.state('reconnecting');
+        };
+        stops.push(
+          store.collection('projects').onSnapshot((snap) => {
+            projects = read(snap);
+            emit();
+          }, fail),
+          store.collection('agents').onSnapshot((snap) => {
+            agents = read(snap);
+            events.state('live');
+            emit();
+          }, fail),
+        );
+      },
+      () => {
+        events.state('closed');
+      },
+    );
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      for (const stop of stops) stop();
+    };
+  }
+}

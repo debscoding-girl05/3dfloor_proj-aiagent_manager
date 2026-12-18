@@ -30,6 +30,15 @@ export class ConfigStore {
   }
 
   /**
+   * Uses a config the page already has, instead of loading one from the relay.
+   *
+   * @param config - The office config.
+   */
+  useConfig(config: OfficeConfig): void {
+    this.loaded.set(config);
+  }
+
+  /**
    * Loads the config from the relay (not needed in demo mode).
    *
    * @param fetcher - `fetch`, injected for tests.

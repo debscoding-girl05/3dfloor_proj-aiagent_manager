@@ -5,6 +5,7 @@ import { ConfigStore, DEMO_CONFIG } from './core/config-store';
 import { LiveSource } from './core/live-source';
 import { OfficeStore } from './core/office-store';
 import { ShowcaseSource } from './core/showcase-source';
+import { STUDIO_CONFIG, StudioSource, studioRuntime } from './core/studio-source';
 import { STRINGS } from './core/strings';
 import { lowPowerDevice, webglAvailable, webglRenderer } from './core/webgl';
 import { demoSessions, DemoSource } from './demo/demo-source';
@@ -182,6 +183,12 @@ export class App implements OnInit {
         now: Date.now,
         timeZone: () => this.configStore.config()?.timezone ?? 'UTC',
       });
+    const runtime = this.demo ? undefined : studioRuntime();
+    if (runtime) {
+      this.configStore.useConfig(STUDIO_CONFIG);
+      this.destroyRef.onDestroy(this.store.connect(new StudioSource(runtime)));
+      return;
+    }
     const source = this.demo
       ? simulator(demoSessions(location.hash))
       : this.showcase
