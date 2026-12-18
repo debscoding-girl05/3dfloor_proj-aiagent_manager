@@ -1,0 +1,38 @@
+{
+  "name": "hivefloor",
+  "version": "0.1.1",
+  "description": "Connect Claude Code to your Hivefloor office: a live 3D view of your sessions as robots.",
+  "keywords": [
+    "claude-code",
+    "hooks",
+    "cloudflare",
+    "building-in-public",
+    "3d",
+    "office"
+  ],
+  "homepage": "https://hivefloor.valerymelou.com",
+  "bugs": "https://github.com/valerymelou/hivefloor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/valerymelou/hivefloor.git",
+    "directory": "packages/cli"
+  },
+  "license": "MIT",
+  "author": "Valery Melou",
+  "type": "module",
+  "bin": {
+    "hivefloor": "./bin.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "machine.schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

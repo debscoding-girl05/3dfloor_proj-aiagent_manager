@@ -1,0 +1,587 @@
+@import 'tailwindcss';
+@import '@ndop/core/styles.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+@theme {
+  --font-sans:
+    'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
+  --font-mono:
+    'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.545 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+@media (prefers-color-scheme: dark) {
+  [data-ndop-theme='system'] {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+  }
+}
+
+/*
+ * The 3D office (W1, W4). The scene is a lit diorama at night in both themes,
+ * as in the prototype; tags and labels are DOM elements placed by CSS2DRenderer.
+ */
+.hf-stage {
+  background: radial-gradient(120% 90% at 60% 30%, #1b1d36 0%, #0c0f1d 70%);
+}
+
+.hf-stage canvas:focus-visible {
+  outline: 2px solid #9cc3ff;
+  outline-offset: -2px;
+}
+
+.hf-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateY(calc(-50% - 4px));
+  pointer-events: none;
+}
+
+/* Closed: just the bulb, small enough that neighbours at desks don't collide. */
+.hf-bulb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--hf-tag-color, #6ea8fe);
+  border-radius: 50%;
+  background: rgb(14 16 28 / 0.85);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.hf-bulb svg {
+  fill: none;
+  stroke: var(--hf-tag-color, #6ea8fe);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hf-bulb-sub {
+  width: 22px;
+  height: 22px;
+}
+
+.hf-bulb-sub svg {
+  width: 12px;
+  height: 12px;
+}
+
+.hf-bulb-quiet {
+  border-style: dashed;
+  border-color: #6b7290;
+}
+
+.hf-bulb-quiet svg {
+  stroke: #b2b8cc;
+}
+
+.hf-bulb .hf-dots {
+  gap: 2px;
+  margin: 0;
+}
+
+.hf-bulb .hf-dots span {
+  width: 4px;
+  height: 4px;
+}
+
+.hf-details {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hf-tag[data-open='true'] .hf-bulb {
+  display: none;
+}
+
+.hf-tag[data-open='true'] .hf-details {
+  display: flex;
+  animation: hf-tag-in 0.15s ease-out;
+}
+
+@keyframes hf-tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* CSS2DRenderer sets z-index inline on every frame, so these need !important. */
+.hf-tag-anchor.hf-raised {
+  z-index: 100000 !important;
+}
+
+.hf-tag-anchor.hf-hovered {
+  z-index: 100001 !important;
+}
+
+.hf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--hf-tag-color, #6ea8fe);
+  border-radius: 999px;
+  background: rgb(14 16 28 / 0.82);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  color: #f4f5fa;
+  font: 500 12px/16px var(--font-sans);
+  white-space: nowrap;
+}
+
+.hf-badge svg {
+  fill: none;
+  stroke: var(--hf-tag-color, #6ea8fe);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hf-badge-quiet {
+  border-style: dashed;
+  border-color: #4a5070;
+  color: #b2b8cc;
+}
+
+.hf-badge-quiet svg {
+  stroke: #b2b8cc;
+}
+
+.hf-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: 2px;
+}
+
+.hf-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--hf-tag-color, #6ea8fe);
+  animation: hf-blink 1.2s infinite;
+}
+
+.hf-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.hf-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes hf-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.hf-name {
+  color: #e6e8f2;
+  font: 600 11.5px/14px var(--font-mono);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  white-space: nowrap;
+}
+
+.hf-name-sub {
+  color: #c4c9da;
+  font-weight: 500;
+}
+
+.hf-goal {
+  max-width: 230px;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(14 16 28 / 0.78);
+  color: #d9dceb;
+  font: 400 11.5px/16px var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hf-room-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid #2f3456;
+  border-radius: 8px;
+  background: rgb(12 14 26 / 0.72);
+  color: #dfe2ee;
+  font: 700 11.5px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hf-room-label.hf-dim {
+  opacity: 0.55;
+}
+
+.hf-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.hf-room-detail {
+  color: #8d94ab;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.hf-room-detail:empty {
+  display: none;
+}
+
+.hf-more {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #2f3456;
+  color: #eef0f7;
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-dots span,
+  .hf-tag[data-open='true'] .hf-details {
+    animation: none;
+  }
+}
+
+/*
+ * The office at night: the colours of the 3D scene, for everything that floats
+ * over it. Ndop UI reads these tokens, so its components need no changes.
+ */
+.hf-night {
+  color-scheme: dark;
+  --background: #14152b;
+  --foreground: #f2f2fb;
+  --card: rgb(20 21 45 / 0.56);
+  --card-foreground: #f2f2fb;
+  --popover: #1c1d3a;
+  --popover-foreground: #f2f2fb;
+  --primary: #ffb867;
+  --primary-foreground: #1b1420;
+  --secondary: rgb(255 255 255 / 0.12);
+  --secondary-foreground: #f2f2fb;
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: #d6d7ee;
+  --accent: rgb(255 255 255 / 0.14);
+  --accent-foreground: #fff;
+  --border: rgb(190 190 255 / 0.22);
+  --input: rgb(190 190 255 / 0.3);
+  --ring: #ffcf94;
+}
+
+body:has(.hf-night) {
+  background: #14152b;
+}
+
+.hf-glass,
+.hf-night [data-slot='card'] {
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--card);
+  box-shadow: none;
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.hf-night [data-slot='card'] {
+  gap: 0.75rem;
+  padding-block: 1rem;
+}
+
+.hf-night [data-slot='card-title'] {
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.hf-solid {
+  --card: rgb(20 21 45 / 0.88);
+}
+
+.hf-solid .hf-glass,
+.hf-solid [data-slot='card'] {
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hf-night {
+    --card: rgb(20 21 45 / 0.92);
+  }
+}
+
+.hf-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* From a laptop up, the office fills the page and the panels float over it. */
+/* Below the wide layout the rail dissolves and its parts join the page's column. */
+.hf-rail {
+  display: contents;
+}
+
+.hf-aside {
+  order: 3;
+}
+
+@media (min-width: 64rem) {
+  .hf-stage-page {
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .hf-stage-page hf-office-canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+
+  /* Everything that stays on screen shares one narrow column, so the office keeps the rest. */
+  .hf-stage-page .hf-rail,
+  .hf-showcase .hf-rail {
+    position: absolute;
+    z-index: 10;
+    top: 1rem;
+    inset-inline-end: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 17rem;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    scrollbar-width: none;
+    pointer-events: none;
+  }
+
+  .hf-rail > *,
+  .hf-rail .hf-aside > * {
+    pointer-events: auto;
+  }
+
+  .hf-rail .hf-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .hf-rail .hf-top > * {
+    pointer-events: auto;
+  }
+
+  .hf-rail .hf-top .hf-glass {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .hf-rail .hf-top h1 {
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+  }
+
+  .hf-rail .hf-top p {
+    font-size: 0.75rem;
+  }
+
+  .hf-rail .hf-aside {
+    gap: 0.5rem;
+    padding: 0;
+  }
+
+  .hf-rail [data-slot='card'] {
+    gap: 0.375rem;
+    padding-block: 0.5rem;
+  }
+
+  .hf-rail [data-slot='card-header'],
+  .hf-rail [data-slot='card-content'] {
+    padding-inline: 0.75rem;
+  }
+
+  .hf-rail ul,
+  .hf-rail ol {
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .hf-rail .hf-capped > :nth-child(n + 4) {
+    display: none;
+  }
+
+  /* One line per entry; the list view has the full text. */
+  .hf-rail hf-activity-feed li,
+  .hf-rail hf-public-work li .block {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hf-rail hf-public-work li > .min-w-0 {
+    overflow: hidden;
+  }
+
+  .hf-rail hf-privacy-note,
+  .hf-rail hf-privacy-note p {
+    font-size: 0.6875rem;
+    line-height: 0.875rem;
+  }
+
+  .hf-rail [data-slot='badge'] {
+    padding-inline: 0.375rem;
+    font-size: 0.6875rem;
+  }
+
+  /* The rail has the right, so a selected robot's card opens on the left. */
+  .hf-card-pin {
+    inset-inline: 1rem auto;
+    bottom: 3.5rem;
+  }
+
+  .hf-capped > :nth-child(n + 6) {
+    display: none;
+  }
+
+  /* The landing page draws its links above this rail, and only needs the highlights. */
+  .hf-showcase-badge {
+    top: 6rem;
+    inset-inline: auto 1.5rem;
+  }
+
+  .hf-showcase .hf-rail {
+    top: 8.25rem;
+    inset-inline-end: 1.5rem;
+    width: 18rem;
+    max-height: calc(100dvh - 12rem);
+  }
+
+  .hf-showcase hf-today-counts {
+    display: none;
+  }
+
+  .hf-showcase .hf-card-pin {
+    bottom: 4rem;
+  }
+}
