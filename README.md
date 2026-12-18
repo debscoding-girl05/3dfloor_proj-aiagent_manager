@@ -1,4 +1,4 @@
-# 3D floor: an AI agent manager
+# Deb's Agent Studio: a 3D AI agent manager
 
 A 3D office building where **every floor is an automated project, every room a team, and every robot a scheduled AI agent** at work. The agents run on a timetable in the cloud, build and test Roblox games, watch trends, and send their owner a visual report every morning; the building shows, live, who is working, waiting or on a coffee break.
 
@@ -15,7 +15,7 @@ This repository is a fork of [Hivefloor](https://github.com/valerymelou/hivefloo
 | 2     | Shop (paused) | Product maker, Pin maker                       |
 | 3     | Creative lab  | Trend scout, Designer                          |
 
-Explore it from above, cut it open floor by floor with the elevator, or walk a floor in first person (WASD and drag, or the on-screen pad).
+Explore it from above, cut it open floor by floor with the elevator (each floor opens a project card with status, next step and links), or walk a floor in first person (WASD and drag, or the on-screen pad). The characters are the CC0 KayKit Adventurers by Kay Lousberg.
 
 Roadmap: deploy the relay on Cloudflare Workers and Durable Objects and let agents post signed events to it directly (see ADR 0018, option 1).
 

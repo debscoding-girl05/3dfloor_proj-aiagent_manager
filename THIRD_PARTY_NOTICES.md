@@ -25,3 +25,7 @@ The overlay and site use components from [Ndop UI](https://ndop.dev), copied int
 ## Angular and Analog
 
 The office is built with [Angular](https://angular.dev) (MIT), and the site with [Analog](https://analogjs.org) (MIT).
+
+## KayKit Character Pack: Adventurers
+
+Studio mode's characters (`apps/web/public/models/kaykit-*.glb`) are the KayKit Adventurers by Kay Lousberg (www.kaylousberg.com), from https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0, licensed CC0 1.0. They were reduced with glTF-Transform to four animations and no hand-held props. See `apps/web/public/models/KAYKIT-LICENSE.txt`.

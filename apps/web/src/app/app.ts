@@ -7,6 +7,7 @@ import { OfficeStore } from './core/office-store';
 import { ShowcaseSource } from './core/showcase-source';
 import { previewRuntime, STUDIO_CONFIG, StudioSource, studioRuntime } from './core/studio-source';
 import { STRINGS } from './core/strings';
+import { StudioProjects } from './core/studio-projects';
 import { lowPowerDevice, webglAvailable, webglRenderer } from './core/webgl';
 import { demoSessions, DemoSource } from './demo/demo-source';
 import { OfficeCanvas } from './office/office-canvas';
@@ -159,6 +160,7 @@ export class App implements OnInit {
       ? previewRuntime()
       : studioRuntime();
   protected readonly studio = this.studioRuntime !== undefined;
+  private readonly studioProjects = inject(StudioProjects);
   protected readonly strings = STRINGS.scene;
   protected readonly selected = this.store.selectedRobot;
   protected readonly webgl = webglAvailable();
@@ -197,7 +199,13 @@ export class App implements OnInit {
     const runtime = this.studioRuntime;
     if (runtime) {
       this.configStore.useConfig(STUDIO_CONFIG);
-      this.destroyRef.onDestroy(this.store.connect(new StudioSource(runtime)));
+      this.destroyRef.onDestroy(
+        this.store.connect(
+          new StudioSource(runtime, (list) => {
+            this.studioProjects.set(list);
+          }),
+        ),
+      );
       return;
     }
     const source = this.demo

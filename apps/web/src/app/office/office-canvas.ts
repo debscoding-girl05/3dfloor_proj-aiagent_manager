@@ -17,6 +17,7 @@ import { lowPowerDevice, webglRenderer } from '../core/webgl';
 import type { OfficeScene, ViewMode } from '../scene/render/office-scene';
 import type { StudioFloor } from '../scene/render/studio-dressing';
 import type { WalkInput } from '../scene/walk';
+import { STUDIO_CAST } from '../scene/character';
 
 /** Loading, drawing, or failed (the page then shows the list view). */
 export type SceneState = 'loading' | 'ready' | 'failed';
@@ -129,7 +130,9 @@ export class OfficeCanvas {
         baseUrl: document.baseURI,
         reducedMotion: motion.matches,
         lowPower: lowPowerDevice((query) => window.matchMedia(query), webglRenderer()),
-        ...(this.studio() === undefined ? {} : { studio: { title: this.studio() ?? '' } }),
+        ...(this.studio() === undefined
+          ? {}
+          : { studio: { title: this.studio() ?? '' }, cast: STUDIO_CAST }),
         onPick: (key) => {
           this.store.selected.set(key);
         },

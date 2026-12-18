@@ -1,4 +1,4 @@
-# Studio mode
+# Studio mode (Deb's Agent Studio)
 
 Studio mode turns the office into a building of automated projects: **each floor is a project, each room a team, each robot a scheduled AI agent.** It is how this fork watches its money-making experiments run themselves.
 
@@ -27,7 +27,10 @@ flowchart LR
 - **Overview** orbits the whole building: a daylight architectural model with a coloured band per floor and the studio's sign on the roof. Only robots are labelled, so the view stays calm.
 - **The elevator** (left rail) picks a floor: everything above it is cut away (a clipping plane for meshes, and a visibility filter for HTML labels, which planes don't reach), and its rooms' names appear.
 - **Walk** puts you on that floor in first person: arrows, WASD or ZQSD to move, drag to look, or the on-screen pad on touch screens. Switch floors from the elevator while walking.
-- Tap a robot for its card: agent, team, status and what it is doing.
+- Picking a floor also opens its **project card**: status, one-line summary, what happens next, its teams, and up to four links (repository, Google Drive folder, live game, checklist). Agents keep cards current: the daily reporter writes status, summary and next; the game builder adds the game's Drive folder.
+- Tap a character for its card: agent, team, status and what it is doing.
+- Agents never leave the building: working agents type at their desk, those that just finished take a 20-minute coffee break, the rest wait at their desk for their next run, and paused ones stay in the coffee corner.
+- The cast is the KayKit Adventurers (CC0): knight, mage, rogue and barbarian, one per agent, chosen from its key. Empty room slots become lounges.
 - `#studio-preview` shows the studio with sample agents, without a database.
 
 ## Data model
@@ -73,6 +76,6 @@ pnpm install
 pnpm nx build web
 ```
 
-The output in `dist/apps/web/browser` runs as a Claude artifact with the `db` capability. Before uploading, set `<base href="./">` in `index.html`, drop `_headers`, and add `models/robot-expressive.glb.b64.txt` (`base64 -w0 apps/web/public/models/robot-expressive.glb`), since the host does not serve `.glb` files.
+The output in `dist/apps/web/browser` runs as a Claude artifact with the `db` capability. Run `scripts/studio-artifact.sh` before uploading: it sets `<base href="./">`, drops `_headers`, and turns every `.glb` model into base64 text, since the host does not serve `.glb` files.
 
 Outside an artifact the app behaves exactly like upstream Hivefloor: `#demo` for the simulator, or the live relay on Cloudflare.

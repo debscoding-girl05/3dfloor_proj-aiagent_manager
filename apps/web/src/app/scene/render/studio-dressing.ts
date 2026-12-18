@@ -151,6 +151,28 @@ export class StudioDressing {
       this.group.add(rail);
     }
 
+    // Lounges in empty room slots, so a floor with few teams still feels lived in.
+    const sofa = this.material({ color: 0x8fa3b8, roughness: 0.9 });
+    const rug = this.material({ color: 0xe9dcc8, roughness: 1 });
+    const oak = this.material({ color: 0xc29a6b, roughness: 0.6 });
+    for (let floor = 0; floor < plan.floors; floor++) {
+      for (let bay = 0; bay < plan.bays; bay++) {
+        for (const side of ['left', 'right'] as const) {
+          if (plan.rooms.some((r) => r.floor === floor && r.bay === bay && r.side === side))
+            continue;
+          const depth = side === 'left' ? plan.backDepth : plan.frontDepth;
+          const sign = side === 'left' ? -1 : 1;
+          this.lounge(
+            (bay + 1.5) * plan.roomWidth,
+            floorY(floor),
+            sign * (half + depth / 2),
+            sign,
+            { sofa, rug, oak, crown, trunk },
+          );
+        }
+      }
+    }
+
     // Roof: slab, parapet, plant units and the studio's sign.
     const roof = this.material({ color: 0xdcd5ca, roughness: 0.95 });
     this.box(roof, [length + 0.5, 0.26, front - back + 0.5], [length / 2, top - 0.13, cz]);
@@ -160,6 +182,30 @@ export class StudioDressing {
     this.box(unit, [2.2, 0.9, 1.6], [length * 0.7, top + 0.45, back + 2]);
     this.box(unit, [1.2, 0.6, 1.2], [length * 0.85, top + 0.3, back + 2.2]);
     this.sign(length / 2, top + 1.05, front - 0.2);
+  }
+
+  private lounge(
+    x: number,
+    y: number,
+    z: number,
+    sign: number,
+    m: Record<'sofa' | 'rug' | 'oak' | 'crown' | 'trunk', THREE.Material>,
+  ): void {
+    this.box(m.rug, [2.8, 0.02, 2.2], [x, y + 0.06, z], false);
+    // An L-shaped sofa facing the corridor, a low table and two plants.
+    this.box(m.sofa, [2.2, 0.42, 0.8], [x, y + 0.27, z + sign * 0.9]);
+    this.box(m.sofa, [2.2, 0.5, 0.2], [x, y + 0.6, z + sign * 1.25]);
+    this.box(m.sofa, [0.8, 0.42, 1.4], [x - 1.1, y + 0.27, z + sign * 0.3]);
+    this.box(m.oak, [0.9, 0.06, 0.6], [x + 0.1, y + 0.4, z - sign * 0.1]);
+    for (const dx of [1.5, -1.6]) {
+      this.box(m.trunk, [0.32, 0.4, 0.32], [x + dx, y + 0.2, z - sign * 1]);
+      const geometry = new THREE.IcosahedronGeometry(0.42, 0);
+      this.disposables.push(geometry);
+      const leaves = new THREE.Mesh(geometry, m.crown);
+      leaves.position.set(x + dx, y + 0.8, z - sign * 1);
+      leaves.castShadow = this.shadows;
+      this.group.add(leaves);
+    }
   }
 
   private sign(x: number, y: number, z: number): void {

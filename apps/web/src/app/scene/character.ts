@@ -62,3 +62,25 @@ export const SUBAGENT_SCALE = 0.78;
 
 /** How much lighter than the room colour a subagent is (W2). */
 export const SUBAGENT_LIGHTEN = 0.35;
+
+/**
+ * Studio mode's cast: the KayKit Adventurers by Kay Lousberg, CC0 1.0
+ * (github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0),
+ * stripped with glTF-Transform to four clips and no props in their hands.
+ * Their textures carry their colours, so they are not tinted.
+ */
+export const STUDIO_CAST: readonly CharacterSet[] = (
+  [
+    // Heights include headgear, so every body ends up the same size.
+    ['knight', 1.31],
+    ['mage', 1.59],
+    ['rogue', 1.16],
+    ['barbarian', 1.27],
+  ] as const
+).map(([name, height]) => ({
+  url: `models/kaykit-${name}.glb`,
+  height,
+  tintMaterial: '',
+  hips: 'hips',
+  clips: { idle: 'Idle', walk: 'Walking_A', sit: 'Sit_Chair_Idle', wave: 'Cheer' },
+}));

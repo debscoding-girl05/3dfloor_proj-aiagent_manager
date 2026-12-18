@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { OfficeStore } from '../core/office-store';
+import { StudioProjects } from '../core/studio-projects';
 import { studioFloors } from '../core/studio-source';
 import { OfficeCanvas } from '../office/office-canvas';
 import { RobotCard } from '../overlay/robot-card';
@@ -7,7 +8,7 @@ import type { ViewMode } from '../scene/render/office-scene';
 import type { WalkInput } from '../scene/walk';
 
 /** The title on the roof and in the header. */
-export const STUDIO_TITLE = 'Agent studio';
+export const STUDIO_TITLE = "Deb's Agent Studio";
 
 const PAD: readonly { dir: keyof WalkInput; label: string; area: string }[] = [
   { dir: 'forward', label: 'Forward', area: 'up' },
@@ -100,6 +101,32 @@ const PAD: readonly { dir: keyof WalkInput; label: string; area: string }[] = [
         <p class="hf-s-hint">Arrows or WASD to move · drag to look</p>
       }
 
+      @if (project(); as p) {
+        <section class="hf-s-project" [style.--hf-c]="p.color" aria-live="polite">
+          <header>
+            <span class="hf-s-num">{{ p.floor }}</span>
+            <h2>{{ p.name }}</h2>
+            @if (p.status; as status) {
+              <span class="hf-s-status" [attr.data-status]="status">{{ status }}</span>
+            }
+          </header>
+          @if (p.summary; as summary) {
+            <p>{{ summary }}</p>
+          }
+          @if (p.next; as next) {
+            <p class="hf-s-next"><span>Next</span> {{ next }}</p>
+          }
+          <p class="hf-s-teams">{{ p.teams.join(' · ') }}</p>
+          @if (p.links?.length) {
+            <nav aria-label="Project links">
+              @for (link of p.links; track link.url) {
+                <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+              }
+            </nav>
+          }
+        </section>
+      }
+
       @if (selected(); as robot) {
         <div class="hf-s-card"><hf-robot-card [robot]="robot" /></div>
       }
@@ -108,6 +135,7 @@ const PAD: readonly { dir: keyof WalkInput; label: string; area: string }[] = [
 })
 export class StudioPage {
   private readonly store = inject(OfficeStore);
+  private readonly projects = inject(StudioProjects);
   private readonly canvas = viewChild(OfficeCanvas);
 
   protected readonly title = STUDIO_TITLE;
@@ -116,6 +144,11 @@ export class StudioPage {
   protected readonly view = signal<ViewMode>('orbit');
   protected readonly connection = this.store.connection;
   protected readonly selected = this.store.selectedRobot;
+  /** The project on the floor in view, for its card. */
+  protected readonly project = computed(() => {
+    const floor = this.focus();
+    return floor === undefined ? undefined : this.projects.byFloor().get(floor);
+  });
   protected readonly floors = computed(() => studioFloors(this.store.view().rooms));
   protected readonly floorsDown = computed(() => [...this.floors()].reverse());
   protected readonly total = computed(() => this.store.view().robots.length);

@@ -60,6 +60,8 @@ export interface OfficeSceneOptions {
   readonly lowPower: boolean;
   /** The character set (W13). */
   readonly character?: CharacterSet;
+  /** Several character sets: each robot gets one, chosen from its key. Overrides `character`. */
+  readonly cast?: readonly CharacterSet[];
   /** Called when a robot is clicked or tapped, or the background is (W9). */
   readonly onPick: (key: string | undefined) => void;
   /** Studio mode: the daylight building with a roof sign showing this title. */
@@ -99,8 +101,15 @@ function people(robots: readonly Robot[]): string {
 export async function createOfficeScene(options: OfficeSceneOptions): Promise<OfficeScene> {
   const renderer = new THREE.WebGLRenderer({ antialias: !options.lowPower, alpha: true });
   try {
-    const template = await loadCharacter(options.character ?? ROBOT_EXPRESSIVE, options.baseUrl);
-    return new OfficeScene(options, renderer, template);
+    const sets = options.cast ?? [options.character ?? ROBOT_EXPRESSIVE];
+    const results = await Promise.allSettled(
+      sets.map((set) => loadCharacter(set, options.baseUrl)),
+    );
+    const templates = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    // A cast member that fails to load is left out; with none left, use the robot.
+    if (templates.length === 0)
+      templates.push(await loadCharacter(ROBOT_EXPRESSIVE, options.baseUrl));
+    return new OfficeScene(options, renderer, templates);
   } catch (error) {
     renderer.dispose();
     throw error;
@@ -165,7 +174,7 @@ export class OfficeScene {
   constructor(
     private readonly options: OfficeSceneOptions,
     private readonly renderer: THREE.WebGLRenderer,
-    private readonly template: CharacterTemplate,
+    private readonly templates: readonly CharacterTemplate[],
   ) {
     this.reducedMotion = options.reducedMotion;
     const shadows = !options.lowPower;
@@ -327,7 +336,7 @@ export class OfficeScene {
       let actor = this.actors.get(key);
       if (actor === undefined) {
         actor = new RobotActor(
-          this.template,
+          this.templateFor(key),
           robot,
           colors.get(placedRoom.get(key) ?? '') ?? OTHER_COLOR,
           laneFor(key),
@@ -501,12 +510,21 @@ export class OfficeScene {
     this.actors.clear();
     this.building.dispose();
     this.dressing?.dispose();
-    this.template.dispose();
+    for (const template of this.templates) template.dispose();
     this.key.shadow.dispose();
     this.timer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.options.labels.replaceChildren();
+  }
+
+  /** One of the cast for a robot, the same one every time. */
+  private templateFor(key: string): CharacterTemplate {
+    let h = 0;
+    for (const ch of key) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+    const template = this.templates[h % this.templates.length] ?? this.templates[0];
+    if (template === undefined) throw new Error('No character loaded');
+    return template;
   }
 
   private listen(target: EventTarget, type: string, listener: (event: Event) => void): void {

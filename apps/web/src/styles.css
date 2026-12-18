@@ -875,10 +875,100 @@ body:has(.hf-night) {
 
 .hf-s-card {
   position: absolute;
-  top: 16px;
   right: 16px;
+  bottom: 140px;
   z-index: 20;
   width: min(340px, calc(100vw - 32px));
+}
+
+/* The project card: the chosen floor's status, next step and links. */
+.hf-s-project {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 15;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--hf-paper);
+  box-shadow: var(--hf-shadow);
+  backdrop-filter: blur(10px);
+}
+
+.hf-s-project header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hf-s-project .hf-s-num {
+  background: var(--hf-c);
+  box-shadow: none;
+  color: white;
+}
+
+.hf-s-project h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.hf-s-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e3f4ec;
+  color: #17734d;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.hf-s-status[data-status='paused'] {
+  background: #eef0f3;
+  color: #5d6577;
+}
+
+.hf-s-project p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.hf-s-next span {
+  margin-right: 4px;
+  color: var(--hf-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hf-s-project .hf-s-teams {
+  color: var(--hf-ink-soft);
+  font-size: 12px;
+}
+
+.hf-s-project nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.hf-s-project a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--hf-ink);
+  color: white;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.hf-s-project a:hover {
+  background: color-mix(in srgb, var(--hf-ink) 85%, white);
 }
 
 /* In the building: team names only, light labels, no coffee-corner signs. */
@@ -944,5 +1034,9 @@ body:has(.hf-night) {
 
   .hf-s-hint {
     display: none;
+  }
+
+  .hf-s-project {
+    top: 72px;
   }
 }

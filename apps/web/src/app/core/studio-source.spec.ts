@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agentKey,
   previewRuntime,
+  readLinks,
   readProjects,
   statusOf,
   studioFloors,
@@ -55,6 +56,7 @@ describe('studioSnapshot', () => {
       goal: 'Trend watch: Top games',
     });
     expect(message.robots.find((r) => r.room === 'roblox-game-dev')?.status).toBe('idle');
+    expect(message.robots.every((r) => r.status !== 'away')).toBe(true);
     expect(message.robots.find((r) => r.room === 'private')?.goal).toBe('see');
   });
 
@@ -74,11 +76,14 @@ describe('studioSnapshot', () => {
     expect(agentKey('veille')).toBe(agentKey('veille'));
   });
 
-  it('sends stale and paused agents for coffee', () => {
-    expect(statusOf('working', 4 * 3600)).toBe('away');
-    expect(statusOf('paused', 0)).toBe('away');
-    expect(statusOf('done', 7 * 3600)).toBe('away');
+  it('keeps every agent in the building', () => {
+    expect(statusOf('working', 60)).toBe('working');
+    expect(statusOf('working', 4 * 3600)).toBe('waiting');
+    expect(statusOf('paused', 0)).toBe('idle');
+    expect(statusOf('done', 60)).toBe('idle');
+    expect(statusOf('done', 7 * 3600)).toBe('waiting');
     expect(statusOf('error', 0)).toBe('waiting');
+    expect(statusOf(undefined, 0)).toBe('waiting');
   });
 });
 
@@ -106,5 +111,44 @@ describe('previewRuntime', () => {
     })();
     expect(count).toBeGreaterThan(5);
     expect(await previewRuntime().use('other')).toBeNull();
+  });
+});
+
+describe('readLinks', () => {
+  it('keeps labelled https links, at most four', () => {
+    const links = readLinks([
+      { label: 'Repo', url: 'https://github.com/a/b' },
+      { label: 'Bad', url: 'javascript:alert(1)' },
+      { label: 'Plain', url: 'http://x.y' },
+      { url: 'https://no-label.example' },
+      ...Array.from({ length: 6 }, (_, i) => ({
+        label: `L${String(i)}`,
+        url: `https://e.example/${String(i)}`,
+      })),
+    ]);
+    expect(links.map((l) => l.label)).toEqual(['Repo', 'L0', 'L1', 'L2']);
+    expect(readLinks('nope')).toEqual([]);
+  });
+
+  it('carries status, summary, next and links on projects', () => {
+    const [p] = readProjects([
+      {
+        id: 'x',
+        data: {
+          name: 'X',
+          floor: 0,
+          teams: ['A'],
+          status: 'active',
+          summary: 'Going well',
+          links: [{ label: 'Repo', url: 'https://github.com/a/b' }],
+        },
+      },
+    ]);
+    expect(p).toMatchObject({
+      status: 'active',
+      summary: 'Going well',
+      links: [{ label: 'Repo' }],
+    });
+    expect(p?.next).toBeUndefined();
   });
 });

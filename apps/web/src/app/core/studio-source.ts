@@ -30,6 +30,12 @@ export const ROOMS_PER_FLOOR = 4;
 /** Floors the studio shows. */
 export const MAX_FLOORS = 8;
 
+/** A link from a project's card: its repository, folder, live page or report. */
+export interface ProjectLink {
+  readonly label: string;
+  readonly url: string;
+}
+
 /** A project as the studio draws it: one floor and its teams. */
 export interface StudioProject {
   readonly id: string;
@@ -37,6 +43,41 @@ export interface StudioProject {
   readonly floor: number;
   readonly color: string;
   readonly teams: readonly string[];
+  /** For example "active" or "paused". */
+  readonly status?: string;
+  /** One line on where the project stands. */
+  readonly summary?: string;
+  /** The next thing that will happen. */
+  readonly next?: string;
+  /** Up to four https links. */
+  readonly links?: readonly ProjectLink[];
+}
+
+/** At most this many links per project. */
+export const MAX_LINKS = 4;
+
+/**
+ * Reads a project's links, keeping only https URLs with a label.
+ *
+ * @param value - The `links` field, untrusted.
+ * @returns The links.
+ */
+export function readLinks(value: unknown): ProjectLink[] {
+  if (!Array.isArray(value)) return [];
+  const links: ProjectLink[] = [];
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { label: rawLabel, url } = item as { label?: unknown; url?: unknown };
+    const label = text(rawLabel, 24);
+    if (label === undefined || typeof url !== 'string' || !url.startsWith('https://')) continue;
+    try {
+      links.push({ label, url: new URL(url).href });
+    } catch {
+      continue;
+    }
+    if (links.length === MAX_LINKS) break;
+  }
+  return links;
 }
 
 /** The projects shown before the database answers, and when it holds none. */
@@ -55,7 +96,7 @@ export const DEFAULT_PROJECTS: readonly StudioProject[] = [
 /** The office config for studio mode. */
 export const STUDIO_CONFIG: OfficeConfig = OfficeConfigSchema.parse({
   v: 1,
-  title: 'Agent studio',
+  title: "Deb's Agent Studio",
   owner: 'Projects building hub',
   timezone: 'Europe/Paris',
   publicProjects: [],
@@ -64,7 +105,7 @@ export const STUDIO_CONFIG: OfficeConfig = OfficeConfigSchema.parse({
   presence: { idleAfterSec: 180, awayAfterSec: 900, leaveAfterSec: 3600 },
   layout: {
     roomsPerFloor: ROOMS_PER_FLOOR,
-    desksPerRow: 3,
+    desksPerRow: 2,
     maxRowsPerRoom: 4,
     maxVisibleRooms: ROOMS_PER_FLOOR * MAX_FLOORS,
     maxRenderedRobots: 60,
@@ -79,8 +120,8 @@ export interface StudioDoc {
 
 /** A run with no news for this long is treated as stopped. */
 export const STALE_AFTER_SEC = 3 * 3600;
-/** A finished agent sits idle at its desk this long, then goes for coffee. */
-export const IDLE_FOR_SEC = 6 * 3600;
+/** A finished agent takes a short coffee break, then waits at its desk for its next run. */
+export const BREAK_AFTER_RUN_SEC = 20 * 60;
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 
@@ -105,6 +146,10 @@ function text(value: unknown, max: number): string | undefined {
   for (const c of value) plain += c < ' ' || c === '\u007f' ? ' ' : c;
   const clean = plain.replace(/https?:\/\/\S+/g, '').trim();
   return clean.length > 0 ? clean.slice(0, max).trim() : undefined;
+}
+
+function optional<K extends string>(key: K, value: string | undefined): Partial<Record<K, string>> {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, string>);
 }
 
 function seconds(value: unknown): number | undefined {
@@ -140,12 +185,17 @@ export function readProjects(docs: readonly StudioDoc[]): StudioProject[] {
     const teams = [
       ...new Set(rawTeams.map((t) => text(t, 24)).filter((t): t is string => t !== undefined)),
     ].slice(0, ROOMS_PER_FLOOR);
+    const links = readLinks(doc.data['links']);
     byFloor.set(floor, {
       id: slugify(doc.id) || `floor-${String(floor)}`,
       name,
       floor,
       color,
       teams: teams.length > 0 ? teams : ['Team'],
+      ...optional('status', text(doc.data['status'], 16)),
+      ...optional('summary', text(doc.data['summary'], 140)),
+      ...optional('next', text(doc.data['next'], 140)),
+      ...(links.length > 0 ? { links } : {}),
     });
   }
   const projects = [...byFloor.values()];
@@ -153,17 +203,19 @@ export function readProjects(docs: readonly StudioDoc[]): StudioProject[] {
 }
 
 /**
- * Where an agent's robot is right now.
+ * Where an agent's robot is right now. Scheduled agents never leave the
+ * building: between runs they wait at their desk, and paused ones take a long
+ * coffee break, so every floor shows its whole team.
  *
  * @param state - What the agent last wrote: working, waiting, error, done or paused.
  * @param age - Seconds since it last wrote.
  * @returns The robot's status.
  */
 export function statusOf(state: string | undefined, age: number): RobotStatus {
-  if (state === 'paused') return 'away';
-  if (state === 'working') return age < STALE_AFTER_SEC ? 'working' : 'away';
-  if (state === 'waiting' || state === 'error') return 'waiting';
-  return age < IDLE_FOR_SEC ? 'idle' : 'away';
+  if (state === 'paused') return 'idle';
+  if (state === 'working' && age < STALE_AFTER_SEC) return 'working';
+  if (state === 'done' && age < BREAK_AFTER_RUN_SEC) return 'idle';
+  return 'waiting';
 }
 
 interface RoomSpot {
@@ -272,7 +324,7 @@ export function studioSnapshot(
     group: room.project,
     slot: room.slot,
     floor: Math.floor(room.slot / ROOMS_PER_FLOOR),
-    rows: Math.min(4, Math.max(1, Math.ceil((desks.get(room.id) ?? 1) / 3))),
+    rows: Math.min(4, Math.max(1, Math.ceil((desks.get(room.id) ?? 1) / 2))),
     lit: robots.some((r) => r.room === room.id && r.status !== 'away'),
   }));
   const parsed = ViewerMessageSchema.safeParse({
@@ -343,7 +395,22 @@ const PREVIEW_AGENTS: readonly StudioDoc[] = [
 }));
 
 const PREVIEW_PROJECTS: readonly StudioDoc[] = [
-  ...DEFAULT_PROJECTS.map((p) => ({ id: p.id, data: { ...p, teams: [...p.teams] } })),
+  ...DEFAULT_PROJECTS.map((p) => ({
+    id: p.id,
+    data: {
+      ...p,
+      teams: [...p.teams],
+      status: p.id === 'shop' ? 'paused' : 'active',
+      summary: 'Sample project for the preview.',
+      next: 'Next scheduled run.',
+      links: [
+        {
+          label: 'Repository',
+          url: 'https://github.com/debscoding-girl05/3dfloor_proj-aiagent_manager',
+        },
+      ],
+    },
+  })),
   {
     id: 'creative',
     data: {
@@ -408,8 +475,14 @@ export function studioRuntime(): ClaudeRuntime | undefined {
 
 /** Feeds the office from the artifact's database. */
 export class StudioSource implements OfficeSource {
-  /** @param runtime - The artifact runtime (`window.claude`). */
-  constructor(private readonly runtime: ClaudeRuntime) {}
+  /**
+   * @param runtime - The artifact runtime (`window.claude`).
+   * @param onProjects - Called with the projects whenever they change.
+   */
+  constructor(
+    private readonly runtime: ClaudeRuntime,
+    private readonly onProjects: (projects: StudioProject[]) => void = () => undefined,
+  ) {}
 
   /**
    * Subscribes to `projects` and `agents`, and refreshes every minute so robots
@@ -447,6 +520,7 @@ export class StudioSource implements OfficeSource {
         stops.push(
           store.collection('projects').onSnapshot((snap) => {
             projects = read(snap);
+            this.onProjects(readProjects(projects));
             emit();
           }, fail),
           store.collection('agents').onSnapshot((snap) => {
