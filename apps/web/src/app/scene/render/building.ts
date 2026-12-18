@@ -26,6 +26,23 @@ export interface RoomLook {
 export type ScreenState = 'off' | 'dim' | 'on';
 
 const DARK = new THREE.Color(0x30354e);
+/** The pale ground room colours are mixed with in the day theme. */
+const PALE = new THREE.Color(0xf7f4ef);
+
+/**
+ * The building's look: `night` is upstream Hivefloor's dark office; `day` is a
+ * light architectural model, used by studio mode.
+ */
+export type BuildingTheme = 'night' | 'day';
+
+/** How much of the room colour a room's floor and rug keep, lit or dark, per theme. */
+const ROOM_MIX: Record<
+  BuildingTheme,
+  { base: THREE.Color; floor: [number, number]; rug: [number, number] }
+> = {
+  night: { base: DARK, floor: [0.76, 0.9], rug: [0.5, 0.82] },
+  day: { base: PALE, floor: [0.7, 0.86], rug: [0.35, 0.7] },
+};
 const SCREEN_OFF = new THREE.Color(0x0b0d16);
 const GROW_SECONDS = 0.6;
 
@@ -40,7 +57,8 @@ const material = (color: THREE.ColorRepresentation, roughness = 0.8): THREE.Mesh
   new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
 
 /** Materials every part of the building shares. */
-function sharedMaterials() {
+function sharedMaterials(theme: BuildingTheme = 'night') {
+  if (theme === 'day') return dayMaterials();
   return {
     base: material(0x1f2338, 0.9),
     edge: material(0x2b3050),
@@ -76,6 +94,48 @@ function sharedMaterials() {
       color: 0x0f2a1f,
       emissive: 0x5cc8a1,
       emissiveIntensity: 1.4,
+    }),
+  };
+}
+
+/** The day theme: white walls, pale stone floors, oak desks, charcoal chairs, sky glass. */
+function dayMaterials() {
+  return {
+    base: material(0xcfc8bd, 0.95),
+    edge: material(0xbdb5a8),
+    slab: material(0xe9e4dc, 0.9),
+    corridor: material(0xf3efe8, 0.95),
+    runner: material(0xe4dccd, 1),
+    free: material(0xe6e1d9, 0.95),
+    lobby: material(0xeee7dc, 0.95),
+    coffeeFloor: material(new THREE.Color(0xd9b48a).lerp(PALE, 0.45), 0.95),
+    wall: material(0xffffff, 0.9),
+    wallTall: material(0xf6f3ee, 0.9),
+    cap: material(0xd9d2c6),
+    wood: material(0xc29a6b, 0.55),
+    woodDark: material(0x8c6a4b, 0.65),
+    metal: new THREE.MeshStandardMaterial({ color: 0x6b7080, roughness: 0.35, metalness: 0.6 }),
+    chair: material(0x343a4a, 0.6),
+    bezel: material(0x1b1e27, 0.4),
+    pot: material(0xe8dcc6),
+    leaf: new THREE.MeshStandardMaterial({ color: 0x5aa476, roughness: 0.75, flatShading: true }),
+    screen: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    window: new THREE.MeshStandardMaterial({
+      color: 0xb9d3e6,
+      emissive: 0x9cc3e0,
+      emissiveIntensity: 0.25,
+      roughness: 0.1,
+      metalness: 0.2,
+    }),
+    lamp: new THREE.MeshStandardMaterial({
+      color: 0xfff1d6,
+      emissive: 0xffd9a0,
+      emissiveIntensity: 1.2,
+    }),
+    exit: new THREE.MeshStandardMaterial({
+      color: 0x0f2a1f,
+      emissive: 0x5cc8a1,
+      emissiveIntensity: 1.2,
     }),
   };
 }
@@ -123,7 +183,8 @@ const SCREEN_OFFSET: Part['offset'] = [D.deskOffset + 0.19, 1, 0];
 export class Building {
   /** Everything the building draws. */
   readonly group = new THREE.Group();
-  private readonly m = sharedMaterials();
+  private readonly m: Materials;
+  private readonly mix: (typeof ROOM_MIX)[BuildingTheme];
   private readonly box = new THREE.BoxGeometry(1, 1, 1);
   private readonly cylinder = new THREE.CylinderGeometry(1, 1, 1, 20);
   private readonly cone = new THREE.ConeGeometry(1, 1, 16, 1, true);
@@ -146,7 +207,10 @@ export class Building {
   constructor(
     private readonly shadows: boolean,
     private readonly animate: () => boolean,
+    theme: BuildingTheme = 'night',
   ) {
+    this.m = sharedMaterials(theme);
+    this.mix = ROOM_MIX[theme];
     this.group.add(this.shell);
   }
 
@@ -541,6 +605,7 @@ export class Building {
     this.plant(parent, coffee.x1 - 0.5, y, -(half + depth) + 0.5, 0.9);
     const label = this.label(parent, cx, y + TALL_WALL + LABEL_RISE, back - LABEL_OUTSET);
     renderRoomLabel(label.element, STRINGS.scene.coffee, '#d9b48a', '', undefined, false);
+    label.element.classList.add('hf-coffee-label');
     this.coffeeLabels.push(label);
   }
 
@@ -553,8 +618,8 @@ export class Building {
     const cx = (room.x0 + room.x1) / 2;
     const cz = (room.zWall + room.zBack) / 2;
     const tint = new THREE.Color(color);
-    const floorMat = material(tint.clone().lerp(DARK, 0.76), 0.95);
-    const rugMat = material(tint.clone().lerp(DARK, 0.5), 1);
+    const floorMat = material(tint.clone().lerp(this.mix.base, this.mix.floor[0]), 0.95);
+    const rugMat = material(tint.clone().lerp(this.mix.base, this.mix.rug[0]), 1);
 
     this.boxAt(group, floorMat, width - 0.12, 0.05, depth - 0.12, cx, 0.025, cz, false);
     const rugDepth = room.rows * D.rowPitch;
@@ -609,8 +674,10 @@ export class Building {
     }
     entry.look = look;
     const tint = new THREE.Color(look.color);
-    entry.floorMat.color.copy(tint).lerp(DARK, look.lit ? 0.76 : 0.9);
-    entry.rugMat.color.copy(tint).lerp(DARK, look.lit ? 0.5 : 0.82);
+    const [floorLit, floorDark] = this.mix.floor;
+    const [rugLit, rugDark] = this.mix.rug;
+    entry.floorMat.color.copy(tint).lerp(this.mix.base, look.lit ? floorLit : floorDark);
+    entry.rugMat.color.copy(tint).lerp(this.mix.base, look.lit ? rugLit : rugDark);
     renderRoomLabel(entry.label.element, look.name, look.color, look.detail, look.more, !look.lit);
   }
 

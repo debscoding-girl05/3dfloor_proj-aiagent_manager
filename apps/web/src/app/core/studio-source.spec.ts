@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { agentKey, readProjects, statusOf, studioSnapshot } from './studio-source';
+import {
+  agentKey,
+  previewRuntime,
+  readProjects,
+  statusOf,
+  studioFloors,
+  studioSnapshot,
+} from './studio-source';
 
 const now = 1_800_000_000;
 
@@ -72,5 +79,32 @@ describe('studioSnapshot', () => {
     expect(statusOf('paused', 0)).toBe('away');
     expect(statusOf('done', 7 * 3600)).toBe('away');
     expect(statusOf('error', 0)).toBe('waiting');
+  });
+});
+
+describe('studioFloors', () => {
+  it('lists one floor per project, named from the rooms', () => {
+    const message = studioSnapshot([], [], 1_800_000_000);
+    if (message?.type !== 'snapshot') throw new Error('no snapshot');
+    expect(studioFloors(message.rooms).map((f) => [f.floor, f.name])).toEqual([
+      [0, 'HQ'],
+      [1, 'Roblox'],
+      [2, 'Shop'],
+    ]);
+    expect(message.rooms.find((r) => r.id === 'roblox-game-dev')?.name).toBe('Game dev');
+  });
+});
+
+describe('previewRuntime', () => {
+  it('serves sample projects and agents', async () => {
+    const db = (await previewRuntime().use('db')) as {
+      collection(p: string): { onSnapshot(n: (s: { docs: unknown[] }) => void): () => void };
+    };
+    let count = 0;
+    db.collection('agents').onSnapshot((snap) => {
+      count = snap.docs.length;
+    })();
+    expect(count).toBeGreaterThan(5);
+    expect(await previewRuntime().use('other')).toBeNull();
   });
 });

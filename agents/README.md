@@ -20,6 +20,18 @@ Guardrails shared by all prompts: no spending, no account creation, no passwords
 
 ## Prompts
 
+<details><summary>Trend scout</summary>
+
+Scans the last 7 days of tech YouTube, public Instagram tech-creator posts (as search engines show them) and articles (Hacker News, Product Hunt, GitHub Trending, The Verge, TechCrunch, dev.to, Roblox DevForum). Writes a trend radar of 5–8 themes with sources, and adds 3–5 original, sourced project ideas to the backlog. Never copies a creator's product or content.
+
+</details>
+
+<details><summary>Designer</summary>
+
+Picks the best idea, writes a one-screen brief (audience, concept, first-version features, palette and type, which agent teams would run it, owner actions, risks, value), and builds an original HTML concept page. Proposes it to HQ for the owner's decision; never starts a project alone.
+
+</details>
+
 <details><summary>Daily reporter</summary>
 
 1. Read the HQ doc, then every project doc in its Projects table.

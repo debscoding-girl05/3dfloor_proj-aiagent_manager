@@ -138,7 +138,7 @@ export function readProjects(docs: readonly StudioDoc[]): StudioProject[] {
         : '#8d94ab';
     const rawTeams = Array.isArray(doc.data['teams']) ? doc.data['teams'] : [];
     const teams = [
-      ...new Set(rawTeams.map((t) => text(t, 14)).filter((t): t is string => t !== undefined)),
+      ...new Set(rawTeams.map((t) => text(t, 24)).filter((t): t is string => t !== undefined)),
     ].slice(0, ROOMS_PER_FLOOR);
     byFloor.set(floor, {
       id: slugify(doc.id) || `floor-${String(floor)}`,
@@ -169,6 +169,7 @@ export function statusOf(state: string | undefined, age: number): RobotStatus {
 interface RoomSpot {
   readonly id: string;
   readonly name: string;
+  readonly project: string;
   readonly color: string;
   readonly slot: number;
 }
@@ -177,7 +178,8 @@ function roomsOf(projects: readonly StudioProject[]): RoomSpot[] {
   return projects.flatMap((project) =>
     project.teams.map((team, index) => ({
       id: slugify(`${project.id} ${team}`),
-      name: `${project.name} · ${team}`.slice(0, 40),
+      name: team.slice(0, 40),
+      project: project.name,
       color: project.color,
       slot: project.floor * ROOMS_PER_FLOOR + index,
     })),
@@ -199,7 +201,7 @@ function findRoom(
       )
     : rooms;
   return (
-    candidates.find((r) => team !== undefined && r.name.toLowerCase().endsWith(`· ${team}`)) ??
+    candidates.find((r) => team !== undefined && r.name.toLowerCase() === team) ??
     (owner ? candidates[0] : undefined)
   );
 }
@@ -256,6 +258,7 @@ export function studioSnapshot(
           {
             id: 'private',
             name: STUDIO_CONFIG.privateRoom.name,
+            project: STUDIO_CONFIG.privateRoom.name,
             color: STUDIO_CONFIG.privateRoom.color,
             slot: (Math.max(...projects.map((p) => p.floor)) + 1) * ROOMS_PER_FLOOR,
           },
@@ -266,6 +269,7 @@ export function studioSnapshot(
     id: room.id,
     name: room.name,
     color: room.color,
+    group: room.project,
     slot: room.slot,
     floor: Math.floor(room.slot / ROOMS_PER_FLOOR),
     rows: Math.min(4, Math.max(1, Math.ceil((desks.get(room.id) ?? 1) / 3))),
@@ -280,6 +284,97 @@ export function studioSnapshot(
     today: [],
   });
   return parsed.success ? parsed.data : undefined;
+}
+
+/** A floor as the studio's controls show it. */
+export interface FloorInfo {
+  readonly floor: number;
+  readonly name: string;
+  readonly color: string;
+}
+
+/**
+ * The studio's floors, from the rooms in the office view: one entry per floor,
+ * named after the project its rooms belong to (the room's group).
+ *
+ * @param rooms - The office view's rooms.
+ * @returns The floors, lowest first.
+ */
+export function studioFloors(
+  rooms: readonly {
+    floor: number;
+    name: string;
+    color: string;
+    id: string;
+    group?: string | undefined;
+  }[],
+): FloorInfo[] {
+  const byFloor = new Map<number, FloorInfo>();
+  for (const room of rooms) {
+    if (room.id === 'private' || byFloor.has(room.floor)) continue;
+    const name = room.group ?? room.name;
+    byFloor.set(room.floor, { floor: room.floor, name, color: room.color });
+  }
+  return [...byFloor.values()].sort((a, b) => a.floor - b.floor);
+}
+
+/** Sample agents for `#studio-preview`: a look at the studio without a database. */
+const PREVIEW_AGENTS: readonly StudioDoc[] = [
+  ['pm-daily', 'Daily reporter', 'HQ', 'Project management', 'done', 'Report sent'],
+  ['pm-weekly', 'Portfolio planner', 'HQ', 'Project management', 'working', 'Planning the week'],
+  ['trends', 'Trend watch', 'Roblox', 'Trend watch', 'done', 'Picked Avalanche Dash'],
+  ['builder', 'Game builder', 'Roblox', 'Game dev', 'working', 'Avalanche Dash v2'],
+  ['tester', 'Game tester', 'Roblox', 'QA', 'waiting', 'Waiting for v2'],
+  ['review', 'Weekly review', 'Roblox', 'Producer', 'done', 'Sunday review'],
+  ['products', 'Product maker', 'Shop', 'Products', 'paused', 'Paused'],
+  ['scout', 'Trend scout', 'Creative lab', 'Trend scouts', 'working', 'Scanning creators'],
+  ['designer', 'Designer', 'Creative lab', 'Design studio', 'done', 'Brief ready'],
+].map(([id, name, project, team, state, goal]) => ({
+  id: id ?? '',
+  data: {
+    name,
+    project,
+    team,
+    state,
+    goal,
+    cat: state === 'working' ? 'coding' : undefined,
+    updatedAt: Date.now() - 60_000,
+  },
+}));
+
+const PREVIEW_PROJECTS: readonly StudioDoc[] = [
+  ...DEFAULT_PROJECTS.map((p) => ({ id: p.id, data: { ...p, teams: [...p.teams] } })),
+  {
+    id: 'creative',
+    data: {
+      name: 'Creative lab',
+      floor: 3,
+      color: '#f2a65a',
+      teams: ['Trend scouts', 'Design studio'],
+    },
+  },
+];
+
+/**
+ * A stand-in runtime whose database holds sample projects and agents, for
+ * `#studio-preview`.
+ *
+ * @returns The runtime.
+ */
+export function previewRuntime(): { use(name: string): Promise<unknown> } {
+  const collections: Record<string, readonly StudioDoc[]> = {
+    projects: PREVIEW_PROJECTS,
+    agents: PREVIEW_AGENTS,
+  };
+  const db = {
+    collection: (path: string) => ({
+      onSnapshot: (next: (snap: Snap) => void): (() => void) => {
+        next({ docs: (collections[path] ?? []).map((d) => ({ id: d.id, data: () => d.data })) });
+        return () => undefined;
+      },
+    }),
+  };
+  return { use: (name: string) => Promise.resolve(name === 'db' ? db : null) };
 }
 
 interface Snap {

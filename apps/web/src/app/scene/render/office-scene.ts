@@ -9,7 +9,7 @@ import {
 } from '@hivefloor/schema';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { OfficeView } from '../../core/office-view';
 import { STRINGS } from '../../core/strings';
 import { targetsFor } from '../behaviour';
@@ -29,8 +29,20 @@ import {
 import { ROBOT_EXPRESSIVE, type CharacterSet } from '../character';
 import { isFlashing, NO_FLASHES, requestFlash } from '../flash';
 import { laneFor } from '../navigation';
-import { buildPlan, DIMENSIONS, type Plan } from '../plan';
+import { buildPlan, DIMENSIONS, floorY, type Plan } from '../plan';
+import {
+  cutHeight,
+  look,
+  NO_INPUT,
+  stepWalk,
+  walkCamera,
+  walkKey,
+  walkStart,
+  type WalkInput,
+  type WalkState,
+} from '../walk';
 import { Building, type RoomLook } from './building';
+import { StudioDressing, type StudioFloor } from './studio-dressing';
 import { loadCharacter, type CharacterTemplate } from './character-loader';
 import { RobotActor } from './robot-actor';
 
@@ -50,7 +62,12 @@ export interface OfficeSceneOptions {
   readonly character?: CharacterSet;
   /** Called when a robot is clicked or tapped, or the background is (W9). */
   readonly onPick: (key: string | undefined) => void;
+  /** Studio mode: the daylight building with a roof sign showing this title. */
+  readonly studio?: { readonly title: string };
 }
+
+/** How the visitor looks at the office: orbiting the model, or walking a floor. */
+export type ViewMode = 'orbit' | 'walk';
 
 const OTHER_COLOR = '#6b7290';
 const DESK_LIGHTS = 6;
@@ -128,6 +145,15 @@ export class OfficeScene {
   private hoverPoint: { x: number; y: number } | undefined;
   private firstUpdate = true;
   private disposed = false;
+  private readonly dressing: StudioDressing | undefined;
+  private floors: readonly StudioFloor[] = [];
+  private focusFloor: number | undefined;
+  private readonly cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+  private viewMode: ViewMode = 'orbit';
+  private walk: WalkState = walkStart(0);
+  private walkInput: WalkInput = NO_INPUT;
+  private walkDrag: { x: number; y: number } | undefined;
+  private orbitPose: { position: THREE.Vector3; target: THREE.Vector3 } | undefined;
 
   /**
    * Use `createOfficeScene`, which creates the renderer and loads the character.
@@ -146,7 +172,7 @@ export class OfficeScene {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, options.lowPower ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = options.studio ? 1 : 1.05;
     renderer.shadowMap.enabled = shadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = renderer.domElement;
@@ -158,7 +184,7 @@ export class OfficeScene {
     options.stage.append(canvas);
 
     this.labelRenderer = new CSS2DRenderer({ element: options.labels });
-    this.scene.fog = new THREE.Fog(0x12142a, 42, 80);
+    this.scene.fog = new THREE.Fog(options.studio ? 0xe6ebf0 : 0x12142a, 42, 80);
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
@@ -170,13 +196,19 @@ export class OfficeScene {
     this.controls.autoRotate = !this.reducedMotion;
     this.controls.addEventListener('start', this.stopAutoRotate);
 
-    this.scene.add(new THREE.HemisphereLight(0x9fb2ff, 0x2a1f30, 1.1));
+    if (options.studio) {
+      this.scene.add(new THREE.HemisphereLight(0xf4f8ff, 0xd6cbb8, 1.9));
+      this.key.color.set(0xfff3e2);
+      this.key.intensity = 2.4;
+    } else {
+      this.scene.add(new THREE.HemisphereLight(0x9fb2ff, 0x2a1f30, 1.1));
+    }
     this.key.castShadow = shadows;
     this.key.shadow.mapSize.set(2048, 2048);
     this.key.shadow.bias = -0.0004;
     this.key.shadow.normalBias = 0.02;
     this.scene.add(this.key, this.key.target);
-    const rim = new THREE.DirectionalLight(0x7f8cff, 0.7);
+    const rim = new THREE.DirectionalLight(options.studio ? 0xdfe8ff : 0x7f8cff, 0.7);
     rim.position.set(-14, 10, -12);
     this.scene.add(rim);
     this.scene.add(this.coffeeLight);
@@ -188,8 +220,16 @@ export class OfficeScene {
       }
     }
 
-    this.building = new Building(shadows, () => !this.reducedMotion);
+    this.building = new Building(
+      shadows,
+      () => !this.reducedMotion,
+      options.studio ? 'day' : 'night',
+    );
     this.scene.add(this.building.group);
+    if (options.studio) {
+      this.dressing = new StudioDressing(shadows, options.studio.title);
+      this.scene.add(this.dressing.group);
+    }
 
     this.observer = new ResizeObserver(() => {
       this.resize();
@@ -197,6 +237,7 @@ export class OfficeScene {
     this.observer.observe(options.stage);
     this.resize();
     this.listen(canvas, 'keydown', this.onKey);
+    this.listen(canvas, 'keyup', this.onKeyUp);
     this.listen(canvas, 'pointerdown', this.onPointerDown);
     this.listen(canvas, 'pointerup', this.onPointerUp);
     this.listen(canvas, 'pointermove', this.onPointerMove);
@@ -274,6 +315,7 @@ export class OfficeScene {
         ).length,
     );
     this.building.sync(plan, looks, onBreak.map(STRINGS.scene.onBreakCount));
+    this.dressing?.sync(plan, this.floors);
 
     const targets = targetsFor(robots, placed.robots, plan);
     const byKey = new Map<string, Robot>(robots.map((robot) => [robot.key, robot]));
@@ -310,8 +352,130 @@ export class OfficeScene {
       }
     }
 
-    if (reshaped) this.reframe(plan);
+    if (reshaped && this.viewMode === 'orbit') this.reframe(plan);
     this.firstUpdate = false;
+  }
+
+  /**
+   * Names the studio's floors, for the plaques and coloured bands (studio mode).
+   *
+   * @param floors - Each floor's number, project and colour.
+   */
+  setFloors(floors: readonly StudioFloor[]): void {
+    this.floors = floors;
+    if (this.plan !== undefined) this.dressing?.sync(this.plan, floors);
+  }
+
+  /**
+   * Shows one floor with everything above it cut away, or the whole building.
+   *
+   * @param floor - The floor to show, or `undefined` for all.
+   */
+  focus(floor: number | undefined): void {
+    this.focusFloor = floor;
+    this.applyCut();
+    if (this.viewMode === 'walk') {
+      if (floor !== undefined) this.walk = walkStart(floor);
+      return;
+    }
+    const plan = this.plan;
+    if (plan === undefined) return;
+    this.stopAutoRotate();
+    if (floor === undefined) {
+      this.reframe(plan, true);
+      return;
+    }
+    const framing = frame(plan, this.narrow(), this.camera.aspect);
+    const target = new THREE.Vector3(
+      plan.length / 2,
+      floorY(floor) + 0.6,
+      (plan.frontDepth - plan.backDepth) / 2,
+    );
+    const distance = Math.max(16, framing.distance * 0.72);
+    if (this.reducedMotion) {
+      this.applyFraming(target, distance);
+      return;
+    }
+    this.ease = {
+      from: this.controls.target.clone(),
+      to: target,
+      fromDistance: this.camera.position.distanceTo(this.controls.target),
+      toDistance: distance,
+      t: 0,
+    };
+  }
+
+  /**
+   * Switches between orbiting the model and walking a floor in first person.
+   *
+   * @param mode - The view mode.
+   */
+  setViewMode(mode: ViewMode): void {
+    if (mode === this.viewMode) return;
+    this.viewMode = mode;
+    this.walkInput = NO_INPUT;
+    this.ease = undefined;
+    if (mode === 'walk') {
+      this.stopAutoRotate();
+      this.orbitPose = {
+        position: this.camera.position.clone(),
+        target: this.controls.target.clone(),
+      };
+      this.controls.enabled = false;
+      this.walk = walkStart(this.focusFloor ?? 0);
+      this.focusFloor ??= this.walk.floor;
+      this.camera.fov = 70;
+    } else {
+      this.controls.enabled = true;
+      this.camera.fov = FIELD_OF_VIEW;
+      const pose = this.orbitPose;
+      if (pose !== undefined) {
+        this.camera.position.copy(pose.position);
+        this.controls.target.copy(pose.target);
+      }
+    }
+    this.camera.updateProjectionMatrix();
+    this.applyCut();
+    this.renderer.domElement.focus();
+  }
+
+  /**
+   * Presses or releases a movement control, from the keyboard or on-screen pad.
+   *
+   * @param direction - Which way.
+   * @param held - Whether it is held down.
+   */
+  setWalkInput(direction: keyof WalkInput, held: boolean): void {
+    this.walkInput = { ...this.walkInput, [direction]: held };
+  }
+
+  private applyCut(): void {
+    const floor = this.focusFloor;
+    this.renderer.clippingPlanes = floor === undefined ? [] : [this.cut];
+    this.cut.constant = floor === undefined ? 0 : cutHeight(floor);
+    if (floor === undefined) {
+      this.scene.traverse((node) => {
+        if (node instanceof CSS2DObject) node.element.style.visibility = '';
+      });
+    }
+  }
+
+  /**
+   * Shows only the labels and tags of the floor in view: clipping planes cut
+   * meshes, but labels are HTML and would show through slabs.
+   */
+  private hideOtherFloors(): void {
+    const floor = this.focusFloor;
+    const low = floor === undefined ? -Infinity : floorY(floor) - 0.6;
+    const high = floor === undefined ? Infinity : floorY(floor) + DIMENSIONS.floorHeight - 0.4;
+    const world = new THREE.Vector3();
+    this.scene.traverse((node) => {
+      if (!(node instanceof CSS2DObject)) return;
+      node.getWorldPosition(world);
+      // Tags float above heads, so they are checked at the robot's feet.
+      const y = node.element.classList.contains('hf-tag-anchor') ? world.y - 1.6 : world.y;
+      node.element.style.visibility = y < low || y > high ? 'hidden' : '';
+    });
   }
 
   /**
@@ -336,6 +500,7 @@ export class OfficeScene {
     for (const actor of this.actors.values()) actor.dispose();
     this.actors.clear();
     this.building.dispose();
+    this.dressing?.dispose();
     this.template.dispose();
     this.key.shadow.dispose();
     this.timer.dispose();
@@ -360,7 +525,7 @@ export class OfficeScene {
     return this.options.stage.clientWidth < NARROW_WIDTH;
   }
 
-  private reframe(plan: Plan): void {
+  private reframe(plan: Plan, force = false): void {
     const framing = frame(plan, this.narrow(), this.camera.aspect);
     this.controls.minDistance = framing.minDistance;
     this.controls.maxDistance = framing.maxDistance;
@@ -384,6 +549,16 @@ export class OfficeScene {
     this.coffeeLight.position.set(plan.roomWidth / 2, 2.1, -(DIMENSIONS.corridorWidth / 2 + 2.6));
 
     const distance = this.camera.position.distanceTo(this.controls.target);
+    if (force) {
+      this.ease = {
+        from: this.controls.target.clone(),
+        to: target,
+        fromDistance: distance,
+        toDistance: framing.distance,
+        t: 0,
+      };
+      return;
+    }
     if (this.ease === undefined && distance === 0) {
       // First framing: place the camera.
       const offset = defaultOffset(framing.distance, this.narrow());
@@ -469,8 +644,15 @@ export class OfficeScene {
       );
       if (this.ease.t >= 1) this.ease = undefined;
     }
-    this.keepCameraOverBuilding();
-    this.controls.update(dt);
+    if (this.viewMode === 'walk' && plan !== undefined) {
+      this.walk = stepWalk(this.walk, this.walkInput, dt, plan);
+      const view = walkCamera(this.walk);
+      this.camera.position.set(view.eye.x, view.eye.y, view.eye.z);
+      this.camera.lookAt(view.at.x, view.at.y, view.at.z);
+    } else {
+      this.keepCameraOverBuilding();
+      this.controls.update(dt);
+    }
     this.building.tick(dt);
     if (plan !== undefined) {
       for (const [key, actor] of this.actors) {
@@ -496,6 +678,7 @@ export class OfficeScene {
     }
     this.renderer.render(this.scene, this.camera);
     this.labelRenderer.render(this.scene, this.camera);
+    if (this.focusFloor !== undefined) this.hideOtherFloors();
   }
 
   /** Lights monitors and desk lamps for robots at their desks. */
@@ -524,8 +707,21 @@ export class OfficeScene {
     });
   }
 
+  private readonly onKeyUp = (event: Event): void => {
+    if (!(event instanceof KeyboardEvent) || this.viewMode !== 'walk') return;
+    const direction = walkKey(event.key);
+    if (direction !== undefined) this.setWalkInput(direction, false);
+  };
+
   private readonly onKey = (event: Event): void => {
     if (!(event instanceof KeyboardEvent)) return;
+    if (this.viewMode === 'walk') {
+      const direction = walkKey(event.key);
+      if (direction === undefined) return;
+      event.preventDefault();
+      this.setWalkInput(direction, true);
+      return;
+    }
     const step = keyOrbit(event.key);
     if (step === undefined) return;
     event.preventDefault();
@@ -565,8 +761,14 @@ export class OfficeScene {
   }
 
   private readonly onPointerMove = (event: Event): void => {
+    if (!(event instanceof PointerEvent)) return;
+    if (this.viewMode === 'walk' && this.walkDrag !== undefined) {
+      this.walk = look(this.walk, event.clientX - this.walkDrag.x, event.clientY - this.walkDrag.y);
+      this.walkDrag = { x: event.clientX, y: event.clientY };
+      return;
+    }
     // Touch has no hover: a tap opens the robot's card.
-    if (!(event instanceof PointerEvent) || event.pointerType !== 'mouse') return;
+    if (event.pointerType !== 'mouse') return;
     this.hoverPoint = { x: event.clientX, y: event.clientY };
   };
 
@@ -579,12 +781,14 @@ export class OfficeScene {
   private readonly onPointerDown = (event: Event): void => {
     if (!(event instanceof PointerEvent)) return;
     this.pointer = { x: event.clientX, y: event.clientY };
+    if (this.viewMode === 'walk') this.walkDrag = { x: event.clientX, y: event.clientY };
   };
 
   private readonly onPointerUp = (event: Event): void => {
     if (!(event instanceof PointerEvent)) return;
     const down = this.pointer;
     this.pointer = undefined;
+    this.walkDrag = undefined;
     if (down === undefined || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6)
       return;
     const rect = this.renderer.domElement.getBoundingClientRect();

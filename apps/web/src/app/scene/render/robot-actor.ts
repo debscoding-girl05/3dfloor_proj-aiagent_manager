@@ -116,6 +116,8 @@ export class RobotActor {
       ) {
         const tinted = original.clone();
         tinted.color = tint;
+        // A soft glow in the team colour, so robots read against any floor.
+        tinted.emissive = tint.clone().multiplyScalar(0.22);
         tinted.roughness = 0.45;
         node.material = tinted;
         this.materials.push(tinted);

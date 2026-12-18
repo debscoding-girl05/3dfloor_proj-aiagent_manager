@@ -22,6 +22,14 @@ flowchart LR
 | 1     | Roblox studio | Trend watch, Game dev, QA, Producer | priority |
 | 2     | Shop          | Products, Pinterest                 | paused   |
 
+## Using the building
+
+- **Overview** orbits the whole building: a daylight architectural model with a coloured band per floor and the studio's sign on the roof. Only robots are labelled, so the view stays calm.
+- **The elevator** (left rail) picks a floor: everything above it is cut away (a clipping plane for meshes, and a visibility filter for HTML labels, which planes don't reach), and its rooms' names appear.
+- **Walk** puts you on that floor in first person: arrows, WASD or ZQSD to move, drag to look, or the on-screen pad on touch screens. Switch floors from the elevator while walking.
+- Tap a robot for its card: agent, team, status and what it is doing.
+- `#studio-preview` shows the studio with sample agents, without a database.
+
 ## Data model
 
 `projects/<id>`

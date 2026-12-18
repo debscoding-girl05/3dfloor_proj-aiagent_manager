@@ -5,7 +5,7 @@ import { ConfigStore, DEMO_CONFIG } from './core/config-store';
 import { LiveSource } from './core/live-source';
 import { OfficeStore } from './core/office-store';
 import { ShowcaseSource } from './core/showcase-source';
-import { STUDIO_CONFIG, StudioSource, studioRuntime } from './core/studio-source';
+import { previewRuntime, STUDIO_CONFIG, StudioSource, studioRuntime } from './core/studio-source';
 import { STRINGS } from './core/strings';
 import { lowPowerDevice, webglAvailable, webglRenderer } from './core/webgl';
 import { demoSessions, DemoSource } from './demo/demo-source';
@@ -18,6 +18,7 @@ import { PublicWork } from './overlay/public-work';
 import { RobotCard } from './overlay/robot-card';
 import { RobotList } from './overlay/robot-list';
 import { TodayCounts } from './overlay/today-counts';
+import { StudioPage } from './studio/studio-page';
 import { Button } from './ui/button/button';
 
 /** How many simulated sessions fill the landing page's office while it is empty. */
@@ -44,6 +45,7 @@ export type ViewMode = '3d' | 'list';
     PublicWork,
     RobotCard,
     RobotList,
+    StudioPage,
     TodayCounts,
   ],
   template: `
@@ -55,7 +57,9 @@ export type ViewMode = '3d' | 'list';
       </aside>
     </ng-template>
 
-    @if (embed) {
+    @if (studio) {
+      <hf-studio-page />
+    } @else if (embed) {
       <main class="relative h-dvh overflow-hidden bg-background text-foreground">
         @if (mode() === '3d') {
           <hf-office-canvas class="h-full" [showHint]="false" (failed)="sceneFailed()" />
@@ -148,6 +152,13 @@ export class App implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly embed = inject(EMBED_MODE);
   protected readonly showcase = inject(SHOWCASE_MODE);
+  /** Studio mode: running as a Claude artifact, or `#studio-preview` with sample agents. */
+  private readonly studioRuntime = this.demo
+    ? undefined
+    : location.hash.includes('studio-preview')
+      ? previewRuntime()
+      : studioRuntime();
+  protected readonly studio = this.studioRuntime !== undefined;
   protected readonly strings = STRINGS.scene;
   protected readonly selected = this.store.selectedRobot;
   protected readonly webgl = webglAvailable();
@@ -183,7 +194,7 @@ export class App implements OnInit {
         now: Date.now,
         timeZone: () => this.configStore.config()?.timezone ?? 'UTC',
       });
-    const runtime = this.demo ? undefined : studioRuntime();
+    const runtime = this.studioRuntime;
     if (runtime) {
       this.configStore.useConfig(STUDIO_CONFIG);
       this.destroyRef.onDestroy(this.store.connect(new StudioSource(runtime)));

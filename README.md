@@ -13,6 +13,9 @@ This repository is a fork of [Hivefloor](https://github.com/valerymelou/hivefloo
 | 0     | HQ            | Daily reporter, Portfolio planner              |
 | 1     | Roblox studio | Trend watch, Game builder, Game tester, Review |
 | 2     | Shop (paused) | Product maker, Pin maker                       |
+| 3     | Creative lab  | Trend scout, Designer                          |
+
+Explore it from above, cut it open floor by floor with the elevator, or walk a floor in first person (WASD and drag, or the on-screen pad).
 
 Roadmap: deploy the relay on Cloudflare Workers and Durable Objects and let agents post signed events to it directly (see ADR 0018, option 1).
 

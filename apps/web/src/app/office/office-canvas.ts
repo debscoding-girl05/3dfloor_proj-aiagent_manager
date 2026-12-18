@@ -14,7 +14,9 @@ import { ConfigStore } from '../core/config-store';
 import { OfficeStore } from '../core/office-store';
 import { STRINGS } from '../core/strings';
 import { lowPowerDevice, webglRenderer } from '../core/webgl';
-import type { OfficeScene } from '../scene/render/office-scene';
+import type { OfficeScene, ViewMode } from '../scene/render/office-scene';
+import type { StudioFloor } from '../scene/render/studio-dressing';
+import type { WalkInput } from '../scene/walk';
 
 /** Loading, drawing, or failed (the page then shows the list view). */
 export type SceneState = 'loading' | 'ready' | 'failed';
@@ -34,7 +36,7 @@ export type SceneState = 'loading' | 'ready' | 'failed';
       aria-hidden="true"
     ></div>
     @if (state() === 'loading') {
-      <p class="absolute inset-0 grid place-items-center font-mono text-sm text-white/70">
+      <p class="hf-loading absolute inset-0 grid place-items-center font-mono text-sm">
         {{ strings.loading }}
       </p>
     }
@@ -54,6 +56,18 @@ export type SceneState = 'loading' | 'ready' | 'failed';
 export class OfficeCanvas {
   /** Whether to show the camera hint. */
   readonly showHint = input(true);
+
+  /** Studio mode: the daylight building, titled. */
+  readonly studio = input<string | undefined>(undefined);
+
+  /** Studio mode: the floors' numbers, projects and colours. */
+  readonly floors = input<readonly StudioFloor[]>([]);
+
+  /** The floor shown with the building cut away above it, or all floors. */
+  readonly focusFloor = input<number | undefined>(undefined);
+
+  /** Orbit the model, or walk a floor in first person. */
+  readonly viewMode = input<ViewMode>('orbit');
 
   /** Emitted when the 3D office can't be drawn. */
   readonly failed = output();
@@ -82,6 +96,27 @@ export class OfficeCanvas {
       const view = this.store.view();
       if (scene !== undefined && config !== undefined) scene.update(view, config);
     });
+    effect(() => {
+      this.scene()?.setFloors(this.floors());
+    });
+    effect(() => {
+      const scene = this.scene();
+      const floor = this.focusFloor();
+      const mode = this.viewMode();
+      if (scene === undefined) return;
+      scene.setViewMode(mode);
+      scene.focus(floor);
+    });
+  }
+
+  /**
+   * Presses or releases a walk control from the on-screen pad.
+   *
+   * @param direction - Which way.
+   * @param held - Whether it is held.
+   */
+  walk(direction: keyof WalkInput, held: boolean): void {
+    this.scene()?.setWalkInput(direction, held);
   }
 
   private async start(): Promise<void> {
@@ -94,6 +129,7 @@ export class OfficeCanvas {
         baseUrl: document.baseURI,
         reducedMotion: motion.matches,
         lowPower: lowPowerDevice((query) => window.matchMedia(query), webglRenderer()),
+        ...(this.studio() === undefined ? {} : { studio: { title: this.studio() ?? '' } }),
         onPick: (key) => {
           this.store.selected.set(key);
         },

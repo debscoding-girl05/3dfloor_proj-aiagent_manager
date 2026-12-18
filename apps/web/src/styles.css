@@ -585,3 +585,364 @@ body:has(.hf-night) {
     bottom: 4rem;
   }
 }
+
+.hf-loading {
+  color: rgb(255 255 255 / 0.7);
+}
+
+/*
+ * Studio mode: a daylight architectural model with a few quiet controls.
+ * Ink on paper, one accent per floor, nothing that competes with the building.
+ */
+.hf-studio {
+  --hf-ink: #1d2230;
+  --hf-ink-soft: #5d6577;
+  --hf-paper: rgb(255 255 255 / 0.86);
+  --hf-line: rgb(29 34 48 / 0.09);
+  --hf-shadow: 0 8px 28px rgb(31 36 48 / 0.12), 0 1px 2px rgb(31 36 48 / 0.08);
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--hf-ink);
+  background: linear-gradient(180deg, #dbe7f2 0%, #eef2f6 55%, #e9e4dc 100%);
+  font-family: var(--font-sans);
+}
+
+.hf-studio .hf-studio-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.hf-studio .hf-stage {
+  background: none;
+}
+
+.hf-studio .hf-loading {
+  color: var(--hf-ink-soft);
+}
+
+.hf-studio button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hf-studio button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.hf-s-brand {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--hf-paper);
+  box-shadow: var(--hf-shadow);
+  backdrop-filter: blur(10px);
+}
+
+.hf-s-brand h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.hf-s-brand p {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--hf-line);
+  color: var(--hf-ink-soft);
+  font-size: 13px;
+}
+
+.hf-s-brand strong {
+  color: var(--hf-ink);
+  font-weight: 600;
+}
+
+.hf-s-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b6bcc8;
+}
+
+.hf-s-dot[data-state='live'] {
+  background: #22a06b;
+  box-shadow: 0 0 0 4px rgb(34 160 107 / 0.16);
+}
+
+/* The elevator: one button per floor, top floor first. */
+.hf-s-elevator {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--hf-paper);
+  box-shadow: var(--hf-shadow);
+  transform: translateY(-50%);
+  backdrop-filter: blur(10px);
+}
+
+.hf-s-elevator button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.hf-s-elevator button:hover {
+  background: rgb(29 34 48 / 0.05);
+}
+
+.hf-s-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hf-c, #c9c2b6) 18%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hf-c, #c9c2b6) 70%, white);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.hf-s-name {
+  display: none;
+  padding-right: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.hf-s-elevator:hover .hf-s-name,
+.hf-s-elevator:focus-within .hf-s-name,
+.hf-s-elevator button[aria-pressed='true'] .hf-s-name {
+  display: inline;
+}
+
+.hf-s-elevator button[aria-pressed='true'] {
+  background: rgb(29 34 48 / 0.06);
+}
+
+.hf-s-elevator button[aria-pressed='true'] .hf-s-num {
+  background: var(--hf-c, var(--hf-ink));
+  box-shadow: none;
+  color: white;
+}
+
+.hf-s-all {
+  justify-content: center;
+  margin-top: 4px;
+  border-top: 1px solid var(--hf-line) !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+.hf-s-all svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hf-s-all[aria-pressed='true'] {
+  color: #2563eb;
+}
+
+.hf-s-all:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Overview | Walk */
+.hf-s-modes {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--hf-paper);
+  box-shadow: var(--hf-shadow);
+  transform: translateX(-50%);
+  backdrop-filter: blur(10px);
+}
+
+.hf-s-modes button {
+  min-width: 96px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hf-ink-soft);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.hf-s-modes button[aria-pressed='true'] {
+  background: var(--hf-ink);
+  color: white;
+}
+
+/* The walking pad, for touch and for anyone who prefers buttons. */
+.hf-s-pad {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 10;
+  display: grid;
+  grid-template-areas: '. up .' 'left down right';
+  gap: 6px;
+}
+
+.hf-s-pad button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hf-paper);
+  box-shadow: var(--hf-shadow);
+  touch-action: none;
+  user-select: none;
+}
+
+.hf-s-pad button:active {
+  background: var(--hf-ink);
+  color: white;
+}
+
+.hf-s-pad svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hf-s-pad button[aria-label='Back'] svg {
+  transform: rotate(180deg);
+}
+
+.hf-s-pad button[aria-label='Left'] svg {
+  transform: rotate(-90deg);
+}
+
+.hf-s-pad button[aria-label='Right'] svg {
+  transform: rotate(90deg);
+}
+
+.hf-s-hint {
+  position: absolute;
+  bottom: 74px;
+  left: 50%;
+  z-index: 10;
+  margin: 0;
+  color: var(--hf-ink-soft);
+  font-size: 12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.hf-s-card {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  width: min(340px, calc(100vw - 32px));
+}
+
+/* In the building: team names only, light labels, no coffee-corner signs. */
+.hf-studio .hf-room-label {
+  gap: 6px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 2px 8px rgb(31 36 48 / 0.12);
+  color: var(--hf-ink);
+  font: 600 11px/14px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.hf-studio .hf-room-label.hf-dim {
+  opacity: 0.7;
+}
+
+.hf-studio .hf-swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.hf-studio .hf-room-detail,
+.hf-studio .hf-coffee-label {
+  display: none;
+}
+
+.hf-studio .hf-bulb,
+.hf-studio .hf-badge,
+.hf-studio .hf-goal {
+  background: rgb(255 255 255 / 0.94);
+  color: var(--hf-ink);
+  box-shadow: 0 3px 10px rgb(31 36 48 / 0.15);
+}
+
+.hf-studio .hf-bulb-quiet svg {
+  stroke: #8a91a2;
+}
+
+/* The whole building at once: robots only; room names appear on a chosen floor. */
+.hf-s-overview .hf-room-label {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .hf-s-brand p {
+    display: none;
+  }
+
+  .hf-s-elevator {
+    top: auto;
+    bottom: 80px;
+    transform: none;
+  }
+
+  .hf-s-modes button {
+    min-width: 80px;
+  }
+
+  .hf-s-hint {
+    display: none;
+  }
+}
