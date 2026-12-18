@@ -1,4 +1,24 @@
-# Hivefloor
+# 3D floor: an AI agent manager
+
+A 3D office building where **every floor is an automated project, every room a team, and every robot a scheduled AI agent** at work. The agents run on a timetable in the cloud, build and test Roblox games, watch trends, and send their owner a visual report every morning; the building shows, live, who is working, waiting or on a coffee break.
+
+This repository is a fork of [Hivefloor](https://github.com/valerymelou/hivefloor) by Valery Melou (MIT), a self-hostable 3D office for Claude Code sessions on Cloudflare. The fork adds **studio mode**:
+
+- **A new data source** (`apps/web/src/app/core/studio-source.ts`): the office reads `projects` and `agents` documents written by scheduled agents and turns them into the same v1 snapshot the Cloudflare relay sends, validated by the shared Zod contract. Unit-tested, strict TypeScript, no change to the 3D scene. See [docs/studio.md](docs/studio.md) and [ADR 0018](docs/adr/0018-studio-mode.md).
+- **Floors as projects**: projects and their teams are data; a new project gets its own floor when its document is written.
+- **An agent company** ([agents/](agents/README.md)): trend watch, game builder, game tester, producer and a project-management team that emails a daily visual report, with shared guardrails (no spending, no publishing without the owner, invent no numbers).
+
+| Floor | Project       | Agents                                         |
+| ----- | ------------- | ---------------------------------------------- |
+| 0     | HQ            | Daily reporter, Portfolio planner              |
+| 1     | Roblox studio | Trend watch, Game builder, Game tester, Review |
+| 2     | Shop (paused) | Product maker, Pin maker                       |
+
+Roadmap: deploy the relay on Cloudflare Workers and Durable Objects and let agents post signed events to it directly (see ADR 0018, option 1).
+
+---
+
+## Upstream README (Hivefloor)
 
 A self-hostable 3D office that shows your Claude Code sessions live. Each session is an animated robot at a desk, in a room for its project, doing the kind of work it is doing right now. Subagents take seats at the team table, idle robots go for coffee, and finished sessions walk out. It runs on Cloudflare's free plan.
 

@@ -1,0 +1,70 @@
+# Studio mode
+
+Studio mode turns the office into a building of automated projects: **each floor is a project, each room a team, each robot a scheduled AI agent.** It is how this fork watches its money-making experiments run themselves.
+
+```mermaid
+flowchart LR
+  subgraph Scheduled agents in Claude cloud sandboxes
+    T[Trend watch] & B[Game builder] & Q[Game tester] & P[Project management]
+  end
+  T & B & Q & P -- "db_write agents/&lt;id&gt; at start and end of each run" --> DB[(Artifact database)]
+  T & B & Q & P -- "read / update" --> Docs[Project docs: plan, tasks, log]
+  DB -- "onSnapshot projects + agents" --> S[StudioSource]
+  S -- "v1 snapshot message" --> Store[OfficeStore] --> Scene[3D office]
+  P -- "daily HTML report" --> Mail[Owner's inbox]
+```
+
+## Floors today
+
+| Floor | Project       | Teams (rooms)                       | Status   |
+| ----- | ------------- | ----------------------------------- | -------- |
+| 0     | HQ            | Project management                  | active   |
+| 1     | Roblox studio | Trend watch, Game dev, QA, Producer | priority |
+| 2     | Shop          | Products, Pinterest                 | paused   |
+
+## Data model
+
+`projects/<id>`
+
+```json
+{
+  "name": "Roblox",
+  "floor": 1,
+  "color": "#6ea8fe",
+  "teams": ["Trend watch", "Game dev", "QA", "Producer"]
+}
+```
+
+`agents/<id>`
+
+```json
+{
+  "name": "Game builder",
+  "project": "Roblox",
+  "team": "Game dev",
+  "state": "working",
+  "cat": "coding",
+  "goal": "Avalanche Dash: checkpoints and coins",
+  "updatedAt": "2026-12-18T17:40:00Z"
+}
+```
+
+`state` is one of `working`, `waiting`, `error`, `done`, `paused`. `cat` is one of the twelve v1 categories (`research`, `coding`, `testing`, `planning`, `monitoring`, …). Robots show `name: goal` as their speech line. See [ADR 0018](adr/0018-studio-mode.md) for the status rules.
+
+## Add a project
+
+1. Write `projects/<id>` with the next free floor and up to four teams.
+2. Give each scheduled agent a block like this at the top of its prompt:
+   > At the start and end of the run, read `agents/<id>` with db_get and db_write a merge with ifVersion: `state`, `cat`, `goal`, `updatedAt`.
+3. The new floor appears on the next snapshot.
+
+## Build and host
+
+```bash
+pnpm install
+pnpm nx build web
+```
+
+The output in `dist/apps/web/browser` runs as a Claude artifact with the `db` capability. Before uploading, set `<base href="./">` in `index.html`, drop `_headers`, and add `models/robot-expressive.glb.b64.txt` (`base64 -w0 apps/web/public/models/robot-expressive.glb`), since the host does not serve `.glb` files.
+
+Outside an artifact the app behaves exactly like upstream Hivefloor: `#demo` for the simulator, or the live relay on Cloudflare.

@@ -21,3 +21,4 @@ We record significant decisions here in [MADR](https://adr.github.io/madr/) form
 | [0016](0016-site-and-release.md)                 | One Worker for the site and office, and a CI release                       | accepted           |
 | [0017](0017-landing-office.md)                   | Make the office the landing page, with a labelled demo while empty         | accepted           |
 | [0015](0015-3d-office.md)                        | Draw the office from pure geometry, with one Three.js edge                 | accepted           |
+| [0018](0018-studio-mode.md)                      | Feed the office from scheduled agents' status documents (studio mode)      | accepted           |

@@ -12,5 +12,6 @@ These guides are the single source for the docs site at hivefloor.valerymelou.co
 | [Hooks](hooks.md)                                     | Which Claude Code hooks Hivefloor uses and why.         | M2, M3    |
 | [Character sets](character-sets.md)                   | Add your own robots.                                    | M6        |
 | [Troubleshooting](troubleshooting.md)                 | Common problems and `hivefloor doctor`.                 | M3, M8    |
+| [Studio mode](studio.md)                              | Floors of projects run by scheduled agents.             | fork      |
 | [Product requirements](PRD.md)                        | The full v1 requirements and build plan.                | —         |
 | [Decision records](adr/README.md)                     | Why things are the way they are.                        | ongoing   |
