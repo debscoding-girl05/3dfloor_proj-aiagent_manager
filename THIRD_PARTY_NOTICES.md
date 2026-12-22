@@ -26,6 +26,6 @@ The overlay and site use components from [Ndop UI](https://ndop.dev), copied int
 
 The office is built with [Angular](https://angular.dev) (MIT), and the site with [Analog](https://analogjs.org) (MIT).
 
-## KayKit Character Pack: Adventurers
+## Quaternius Ultimate Animated Character Pack
 
-Studio mode's characters (`apps/web/public/models/kaykit-*.glb`) are the KayKit Adventurers by Kay Lousberg (www.kaylousberg.com), from https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0, licensed CC0 1.0. They were reduced with glTF-Transform to four animations and no hand-held props. See `apps/web/public/models/KAYKIT-LICENSE.txt`.
+Studio mode's office workers (`apps/web/public/models/worker-*.glb`) come from the Ultimate Animated Character Pack by Quaternius (https://quaternius.com), licensed CC0 1.0, via the GLB conversion at https://github.com/Yametech12/ghostname-3d-assets. They were reduced with glTF-Transform to four animations; the seated pose is the last frame of the pack's SitDown clip.

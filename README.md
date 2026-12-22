@@ -15,7 +15,7 @@ This repository is a fork of [Hivefloor](https://github.com/valerymelou/hivefloo
 | 2     | Shop (paused) | Product maker, Pin maker                       |
 | 3     | Creative lab  | Trend scout, Designer                          |
 
-Explore it from above, cut it open floor by floor with the elevator (each floor opens a project card with status, next step and links), or walk a floor in first person (WASD and drag, or the on-screen pad). The characters are the CC0 KayKit Adventurers by Kay Lousberg.
+Explore it from above, cut it open floor by floor with the elevator (each floor opens a project card with status, next step and links), or walk a floor in first person (WASD and drag, or the on-screen pad). The characters are office workers from Quaternius's CC0 Ultimate Animated Character Pack, shirts in team colours.
 
 Roadmap: deploy the relay on Cloudflare Workers and Durable Objects and let agents post signed events to it directly (see ADR 0018, option 1).
 

@@ -30,7 +30,7 @@ flowchart LR
 - Picking a floor also opens its **project card**: status, one-line summary, what happens next, its teams, and up to four links (repository, Google Drive folder, live game, checklist). Agents keep cards current: the daily reporter writes status, summary and next; the game builder adds the game's Drive folder.
 - Tap a character for its card: agent, team, status and what it is doing.
 - Agents never leave the building: working agents type at their desk, those that just finished take a 20-minute coffee break, the rest wait at their desk for their next run, and paused ones stay in the coffee corner.
-- The cast is the KayKit Adventurers (CC0): knight, mage, rogue and barbarian, one per agent, chosen from its key. Empty room slots become lounges.
+- The cast is six office workers from Quaternius's Ultimate Animated Character Pack (CC0): casual, suit and work outfits, one per agent, chosen from its key, each shirt in the team's colour. Empty room slots become lounges.
 - `#studio-preview` shows the studio with sample agents, without a database.
 
 ## Data model

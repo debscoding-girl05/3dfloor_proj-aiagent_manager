@@ -64,23 +64,22 @@ export const SUBAGENT_SCALE = 0.78;
 export const SUBAGENT_LIGHTEN = 0.35;
 
 /**
- * Studio mode's cast: the KayKit Adventurers by Kay Lousberg, CC0 1.0
- * (github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0),
- * stripped with glTF-Transform to four clips and no props in their hands.
- * Their textures carry their colours, so they are not tinted.
+ * Studio mode's cast: six office workers from Quaternius's Ultimate Animated
+ * Character Pack, CC0 1.0 (quaternius.com), reduced with glTF-Transform to four
+ * clips. The pack has no seated loop, so "Sit" is the last frame of its
+ * SitDown clip held still. Each worker's shirt takes their team's colour.
  */
-export const STUDIO_CAST: readonly CharacterSet[] = (
-  [
-    // Heights include headgear, so every body ends up the same size.
-    ['knight', 1.31],
-    ['mage', 1.59],
-    ['rogue', 1.16],
-    ['barbarian', 1.27],
-  ] as const
-).map(([name, height]) => ({
-  url: `models/kaykit-${name}.glb`,
-  height,
-  tintMaterial: '',
-  hips: 'hips',
-  clips: { idle: 'Idle', walk: 'Walking_A', sit: 'Sit_Chair_Idle', wave: 'Cheer' },
+export const STUDIO_CAST: readonly CharacterSet[] = [
+  'casual-male',
+  'casual-female',
+  'suit-male',
+  'suit-female',
+  'worker-male',
+  'worker-female',
+].map((name) => ({
+  url: `models/worker-${name}.glb`,
+  height: 1.4,
+  tintMaterial: 'Shirt',
+  hips: 'Hips',
+  clips: { idle: 'Idle', walk: 'Walk', sit: 'Sit', wave: 'Victory' },
 }));
