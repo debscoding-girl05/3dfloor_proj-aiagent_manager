@@ -2,7 +2,7 @@ import type { Category, PlacedRobot, Robot, Room, Spot } from '@hivefloor/schema
 import { roomName } from '../core/office-view';
 import { STRINGS } from '../core/strings';
 import type { Destination } from './navigation';
-import { coffeeSpot, spotPlan, type Plan } from './plan';
+import { bedSpot, coffeeSpot, spotPlan, type Plan } from './plan';
 
 /** What a robot does once it gets where it is going. */
 export type Pose = 'sit' | 'stand' | 'coffee' | 'away';
@@ -56,7 +56,7 @@ export function restClip(
 export type Motion = 'arriving' | 'walking' | 'leaving' | 'resting';
 
 /** Icons the tags use. */
-export type IconName = Category | 'coffee' | 'walking' | 'waiting';
+export type IconName = Category | 'coffee' | 'sleep' | 'walking' | 'waiting';
 
 /** The pill above a robot. */
 export interface Badge {
@@ -89,7 +89,7 @@ function walkingBadge(robot: Robot, motion: Motion, pose: Pose): Badge {
   return { text, icon: pose === 'coffee' ? 'coffee' : 'walking', quiet: true, dots: false };
 }
 
-function restingBadge(robot: Robot): Badge | undefined {
+function restingBadge(robot: Robot, beds = false): Badge | undefined {
   switch (robot.status) {
     case 'working':
       return {
@@ -105,7 +105,9 @@ function restingBadge(robot: Robot): Badge | undefined {
     case 'waiting':
       return { text: STRINGS.scene.waiting, icon: 'waiting', quiet: true, dots: false };
     case 'idle':
-      return { text: STRINGS.scene.onBreak, icon: 'coffee', quiet: true, dots: false };
+      return beds
+        ? { text: STRINGS.scene.sleeping, icon: 'sleep', quiet: true, dots: false }
+        : { text: STRINGS.scene.onBreak, icon: 'coffee', quiet: true, dots: false };
     case 'away':
       return undefined;
   }
@@ -127,8 +129,10 @@ export function tagContent(
   rooms: readonly Room[],
   motion: Motion,
   pose: Pose,
+  beds = false,
 ): TagContent {
-  const badge = motion === 'resting' ? restingBadge(robot) : walkingBadge(robot, motion, pose);
+  const badge =
+    motion === 'resting' ? restingBadge(robot, beds) : walkingBadge(robot, motion, pose);
   const subagent = robot.parent !== undefined;
   const showGoal =
     !subagent &&
@@ -189,7 +193,11 @@ export function targetsFor(
       coffeeTaken.set(room.floor, index + 1);
       result.set(entry.key, {
         pose,
-        destination: { kind: 'coffee', coffee, spot: coffeeSpot(coffee, index) },
+        destination: {
+          kind: 'coffee',
+          coffee,
+          spot: plan.beds === true ? bedSpot(coffee, index) : coffeeSpot(coffee, index),
+        },
         id: `coffee:${String(room.floor)}:${String(index)}`,
       });
       continue;

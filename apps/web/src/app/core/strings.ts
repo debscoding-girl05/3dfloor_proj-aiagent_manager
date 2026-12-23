@@ -86,6 +86,7 @@ export const STRINGS = {
     thinking: 'Thinking',
     waiting: 'Waiting for input',
     onBreak: 'On a break',
+    sleeping: 'Resting until next run',
     subagent: (role: string): string => `${role} · subagent`,
     main: (room: string): string => `Claude · ${room}`,
     otherProjects: 'Other projects',

@@ -81,9 +81,9 @@ describe('studioSnapshot', () => {
     expect(statusOf('working', 4 * 3600)).toBe('waiting');
     expect(statusOf('paused', 0)).toBe('idle');
     expect(statusOf('done', 60)).toBe('idle');
-    expect(statusOf('done', 7 * 3600)).toBe('waiting');
+    expect(statusOf('done', 7 * 3600)).toBe('idle');
     expect(statusOf('error', 0)).toBe('waiting');
-    expect(statusOf(undefined, 0)).toBe('waiting');
+    expect(statusOf(undefined, 0)).toBe('idle');
   });
 });
 

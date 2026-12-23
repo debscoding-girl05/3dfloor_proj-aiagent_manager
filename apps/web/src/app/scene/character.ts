@@ -15,6 +15,8 @@ export interface CharacterSet {
   readonly hips: string;
   /** The clip for each animation role. */
   readonly clips: Readonly<Record<ClipRole, string>>;
+  /** Colours to give materials by name, for example a skin tone the model lacks. */
+  readonly colors?: Readonly<Record<string, string>>;
   /** How to reach for the keyboard. Without it, working robots keep the sitting pose. */
   readonly typing?: Readonly<Record<'left' | 'right', ArmRig>>;
 }
@@ -82,4 +84,6 @@ export const STUDIO_CAST: readonly CharacterSet[] = [
   tintMaterial: 'Shirt',
   hips: 'Hips',
   clips: { idle: 'Idle', walk: 'Walk', sit: 'Sit', wave: 'Victory' },
+  // The GLB conversion lost the pack's skin colour (it is near black): a warm beige.
+  colors: { Skin: '#e6c9a8' },
 }));

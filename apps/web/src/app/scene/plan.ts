@@ -105,6 +105,8 @@ export interface Plan {
   readonly frontDepth: number;
   readonly rooms: readonly RoomPlan[];
   readonly coffee: readonly CoffeePlan[];
+  /** Studio mode: the coffee corner is a rest area, and resting robots lie in beds. */
+  readonly beds?: boolean;
   readonly stairs: readonly StairPlan[];
   /** Where robots enter and leave, outside the west end of the ground floor. */
   readonly exit: Point;
@@ -349,6 +351,39 @@ export function coffeeSpot(coffee: CoffeePlan, index: number): SpotPlan {
     approach: [{ x, y: stand.y, z: sideZ(-1, D.insideDepth) }, stand],
     stand,
     yaw: Math.PI,
+  };
+}
+
+/** Beds per row and rows in a rest area. */
+export const BEDS_PER_ROW = 3;
+export /**
+ *
+ */
+const BED_ROWS = 3;
+/** Height of a bed's mattress top above the floor, in metres. */
+export const BED_TOP = 0.45;
+
+/**
+ * The `index`-th bed in a floor's rest area (studio mode): rows of beds lying
+ * along the corridor. The spot is the bed's centre; the robot faces +x, so it
+ * lies with its head to the west.
+ *
+ * @param coffee - The rest area (the coffee corner's footprint).
+ * @param index - The bed, from 0.
+ * @returns Where the bed is, how to get there from the door, and the facing.
+ */
+export function bedSpot(coffee: CoffeePlan, index: number): SpotPlan {
+  const col = index % BEDS_PER_ROW;
+  const row = Math.floor(index / BEDS_PER_ROW) % BED_ROWS;
+  const pitch = (coffee.x1 - coffee.x0) / BEDS_PER_ROW;
+  const x = coffee.x0 + (col + 0.5) * pitch;
+  const depth = 1.6 + row * 1.25;
+  const stand: Point = { x, y: coffee.door.y, z: sideZ(-1, depth) };
+  const aisle: Point = { x: x - pitch / 2 + 0.2, y: stand.y, z: sideZ(-1, depth) };
+  return {
+    approach: [{ x: aisle.x, y: stand.y, z: sideZ(-1, D.insideDepth) }, aisle, stand],
+    stand,
+    yaw: Math.PI / 2,
   };
 }
 

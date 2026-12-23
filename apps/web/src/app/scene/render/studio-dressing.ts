@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { DIMENSIONS as D, floorY, type Plan } from '../plan';
+import {
+  BED_ROWS,
+  BED_TOP,
+  BEDS_PER_ROW,
+  bedSpot,
+  DIMENSIONS as D,
+  floorY,
+  type Plan,
+} from '../plan';
 
 /** A floor of the studio: its number, project name and colour. */
 export interface StudioFloor {
@@ -170,6 +178,21 @@ export class StudioDressing {
             { sofa, rug, oak, crown, trunk },
           );
         }
+      }
+    }
+
+    // Rest areas: beds where agents sleep between runs (the old coffee corner).
+    const frame = this.material({ color: 0xc8a27a, roughness: 0.7 });
+    const sheet = this.material({ color: 0xfbf8f2, roughness: 0.95 });
+    const blanket = this.material({ color: 0xe9d8bd, roughness: 1 });
+    for (const coffee of plan.coffee) {
+      for (let i = 0; i < BEDS_PER_ROW * BED_ROWS; i++) {
+        const { stand } = bedSpot(coffee, i);
+        const { x, y, z } = stand;
+        this.box(frame, [1.95, BED_TOP - 0.12, 1.0], [x, y + (BED_TOP - 0.12) / 2 + 0.04, z]);
+        this.box(sheet, [1.85, 0.1, 0.9], [x, y + BED_TOP - 0.05, z], false);
+        this.box(blanket, [1.1, 0.04, 0.94], [x + 0.35, y + BED_TOP + 0.01, z], false);
+        this.box(sheet, [0.32, 0.1, 0.6], [x - 0.72, y + BED_TOP + 0.04, z], false);
       }
     }
 

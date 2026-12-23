@@ -120,8 +120,6 @@ export interface StudioDoc {
 
 /** A run with no news for this long is treated as stopped. */
 export const STALE_AFTER_SEC = 3 * 3600;
-/** A finished agent takes a short coffee break, then waits at its desk for its next run. */
-export const BREAK_AFTER_RUN_SEC = 20 * 60;
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 
@@ -204,18 +202,18 @@ export function readProjects(docs: readonly StudioDoc[]): StudioProject[] {
 
 /**
  * Where an agent's robot is right now. Scheduled agents never leave the
- * building: between runs they wait at their desk, and paused ones take a long
- * coffee break, so every floor shows its whole team.
+ * building: while a run is going they work at their desk; between runs, and
+ * when paused, they sleep in their floor's rest area. Only an agent that may
+ * need a look (an error, or a run silent for hours) waits at its desk.
  *
  * @param state - What the agent last wrote: working, waiting, error, done or paused.
  * @param age - Seconds since it last wrote.
  * @returns The robot's status.
  */
 export function statusOf(state: string | undefined, age: number): RobotStatus {
-  if (state === 'paused') return 'idle';
-  if (state === 'working' && age < STALE_AFTER_SEC) return 'working';
-  if (state === 'done' && age < BREAK_AFTER_RUN_SEC) return 'idle';
-  return 'waiting';
+  if (state === 'working') return age < STALE_AFTER_SEC ? 'working' : 'waiting';
+  if (state === 'error' || state === 'waiting') return 'waiting';
+  return 'idle';
 }
 
 interface RoomSpot {

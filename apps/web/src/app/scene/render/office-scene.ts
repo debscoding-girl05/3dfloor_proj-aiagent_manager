@@ -281,7 +281,8 @@ export class OfficeScene {
       robots.flatMap(toLayoutRobot),
       limits,
     );
-    const plan = buildPlan(placed, limits);
+    const built = buildPlan(placed, limits);
+    const plan = this.dressing === undefined ? built : { ...built, beds: true };
     const previous = this.plan;
     const reshaped =
       previous?.floors !== plan.floors ||

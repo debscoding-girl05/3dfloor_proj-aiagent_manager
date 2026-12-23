@@ -64,6 +64,18 @@ export async function loadCharacter(
   };
   const clips = { idle: clip('idle'), walk: clip('walk'), sit: clip('sit'), wave: clip('wave') };
 
+  const colors = set.colors ?? {};
+  gltf.scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const materials: THREE.Material[] = Array.isArray(node.material)
+      ? (node.material as THREE.Material[])
+      : [node.material as THREE.Material];
+    for (const m of materials) {
+      const color = colors[m.name];
+      if (color !== undefined && m instanceof THREE.MeshStandardMaterial) m.color.set(color);
+    }
+  });
+
   const bounds = new THREE.Box3().setFromObject(gltf.scene);
   const scale = set.height / (bounds.max.y - bounds.min.y);
 

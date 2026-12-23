@@ -175,3 +175,25 @@ describe('zoneAt', () => {
     expect(zoneAt(plan, plan.exit)).toEqual({ kind: 'outside' });
   });
 });
+
+describe('bedSpot', () => {
+  it('lays beds in rows inside the rest area, facing east', async () => {
+    const { bedSpot, BEDS_PER_ROW } = await import('./plan');
+    const coffee = {
+      floor: 0,
+      x0: 0,
+      x1: 8,
+      zWall: -1.5,
+      zBack: -7.5,
+      door: { x: 4, y: 0, z: -1.5 },
+      inside: { x: 4, y: 0, z: -2.1 },
+    };
+    const first = bedSpot(coffee, 0);
+    const next = bedSpot(coffee, BEDS_PER_ROW);
+    expect(first.stand.x).toBeGreaterThan(0);
+    expect(first.stand.x).toBeLessThan(8);
+    expect(next.stand.z).toBeLessThan(first.stand.z);
+    expect(first.yaw).toBeCloseTo(Math.PI / 2);
+    expect(first.approach.at(-1)).toEqual(first.stand);
+  });
+});

@@ -14,7 +14,7 @@ import type { ArmRig, BoneTilt } from '../character';
 import { typingSeed, typingSwing } from '../typing';
 import { SUBAGENT_LIGHTEN, SUBAGENT_SCALE } from '../character';
 import { advance, route } from '../navigation';
-import type { Plan, Point, SpotPlan } from '../plan';
+import { BED_TOP, type Plan, type Point, type SpotPlan } from '../plan';
 import type { CharacterTemplate } from './character-loader';
 import { renderTag } from './tags';
 
@@ -53,6 +53,10 @@ export class RobotActor {
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Record<ClipRole, THREE.AnimationAction>;
   private readonly materials: THREE.Material[] = [];
+  /** Lying in a rest-area bed right now. */
+  private inBed = false;
+  /** The building has a rest area with beds (studio mode). */
+  private bedMode = false;
   private readonly size: number;
   private current: THREE.AnimationAction | undefined;
   private after: ClipRole | undefined;
@@ -263,6 +267,7 @@ export class RobotActor {
       arriving = true;
     }
     const from = this.motion === 'resting' ? this.atSpot : undefined;
+    this.standUp();
     this.path = route(plan, this.position, target.destination, this.lane, from);
     this.atSpot = undefined;
     this.motion = target.pose === 'away' ? 'leaving' : arriving ? 'arriving' : 'walking';
@@ -285,6 +290,7 @@ export class RobotActor {
       return;
     }
     const from = this.motion === 'resting' ? this.atSpot : undefined;
+    this.standUp();
     this.path = route(plan, this.position, { kind: 'exit' }, this.lane, from);
     this.atSpot = undefined;
     this.motion = 'leaving';
@@ -437,11 +443,34 @@ export class RobotActor {
       this.object.position.copy(this.seated(spot.chair, spot.yaw));
       this.object.rotation.y = spot.yaw;
       this.play('sit', FADE);
+    } else if (target.destination.kind === 'coffee' && plan.beds === true) {
+      this.lieDown(spot.stand, spot.yaw);
     } else {
       this.place(spot.stand);
       this.play(clip === 'sit' ? 'idle' : clip);
     }
     this.after = then;
+  }
+
+  /** Lies the robot on its back in the bed centred on `bed`, head to the west. */
+  private lieDown(bed: Point, yaw: number): void {
+    this.bedMode = true;
+    this.inBed = true;
+    this.position = bed;
+    const half = (this.template.set.height * this.size) / 2;
+    const feet = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(half);
+    this.object.rotation.order = 'YXZ';
+    this.object.rotation.set(-Math.PI / 2, yaw, 0);
+    this.object.position.set(bed.x + feet.x, bed.y + BED_TOP + 0.12, bed.z + feet.z);
+    this.play('idle', FADE);
+  }
+
+  /** Gets the robot out of bed, standing where the bed is. */
+  private standUp(): void {
+    if (!this.inBed) return;
+    this.inBed = false;
+    this.object.rotation.x = 0;
+    this.object.position.set(this.position.x, this.position.y, this.position.z);
   }
 
   /** Where the model goes so its hips land on the seat. */
@@ -472,7 +501,7 @@ export class RobotActor {
     const height = (sitting ? 1.42 : 1.72) * this.size + (this.size < 1 ? 0.05 : 0);
     const base = this.object.position;
     this.tag.position.set(base.x, (sitting ? this.position.y : base.y) + height, base.z);
-    const content = tagContent(this.robot, rooms, this.motion, this.pose);
+    const content = tagContent(this.robot, rooms, this.motion, this.pose, this.bedMode);
     const key = JSON.stringify([content, this.motion, this.pose, this.robot.status]);
     if (key === this.tagKey) return;
     this.tagKey = key;
