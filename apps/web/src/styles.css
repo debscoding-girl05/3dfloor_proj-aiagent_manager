@@ -914,6 +914,58 @@ body:has(.hf-night) {
   font-weight: 650;
 }
 
+.hf-s-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px -4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--hf-ink-soft);
+}
+
+.hf-s-close:hover {
+  background: rgb(29 34 48 / 0.06);
+}
+
+.hf-s-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The closed project card: a small button that brings it back. */
+.hf-s-reopen {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px 0 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hf-paper);
+  box-shadow: var(--hf-shadow);
+  font-size: 13px;
+  font-weight: 550;
+  backdrop-filter: blur(10px);
+}
+
+.hf-s-reopen .hf-s-num {
+  background: var(--hf-c);
+  box-shadow: none;
+  color: white;
+}
+
 .hf-s-status {
   padding: 2px 8px;
   border-radius: 999px;
@@ -1036,7 +1088,8 @@ body:has(.hf-night) {
     display: none;
   }
 
-  .hf-s-project {
+  .hf-s-project,
+  .hf-s-reopen {
     top: 72px;
   }
 }
