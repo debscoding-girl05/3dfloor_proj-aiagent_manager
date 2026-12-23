@@ -71,5 +71,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/media
           if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
-          git commit -m "docs(media): refresh studio tour and screenshots [skip ci]"
+          git commit -m "docs: refresh studio tour and screenshots [skip ci]"
           git push
