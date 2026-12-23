@@ -49,6 +49,13 @@ const server = http
   })
   .listen(8811);
 
+fs.mkdirSync('/tmp/studio-media', { recursive: true });
+// Never hang a CI job: give up after 3 minutes whatever happens.
+setTimeout(() => {
+  console.error('studio-media: timed out');
+  process.exit(1);
+}, 180_000).unref();
+
 const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
@@ -67,16 +74,20 @@ fs.writeFileSync(
   String(Math.max(0, (Date.now() - videoStart) / 1000 - 4).toFixed(1)),
 );
 for (const floor of ['1', '0', '3']) {
-  await page
-    .getByRole('button', { name: new RegExp(`^Floor ${floor},`) })
-    .first()
-    .click();
-  await page.waitForTimeout(6000);
-  // Crop off the project card on the right, which shows sample text in preview mode.
-  await page.screenshot({
-    path: path.join(out, `studio-floor${floor}.png`),
-    clip: { x: 0, y: 0, width: 940, height: 720 },
-  });
+  try {
+    await page
+      .getByRole('button', { name: new RegExp(`^Floor ${floor},`) })
+      .first()
+      .click({ timeout: 20_000 });
+    await page.waitForTimeout(6000);
+    // Crop off the project card on the right, which shows sample text in preview mode.
+    await page.screenshot({
+      path: path.join(out, `studio-floor${floor}.png`),
+      clip: { x: 0, y: 0, width: 940, height: 720 },
+    });
+  } catch (error) {
+    console.error(`studio-media: floor ${floor} skipped: ${error}`);
+  }
 }
 await ctx.close();
 await browser.close();
