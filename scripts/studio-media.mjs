@@ -16,26 +16,42 @@ const { chromium } = require('@playwright/test');
 const root = path.resolve('dist/apps/web/browser');
 const out = path.resolve('docs/media');
 const types = {
-  '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml',
-  '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.svg': 'image/svg+xml',
+  '.txt': 'text/plain',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
 };
 
 // Serves the artifact build; models ship as base64 text, so .glb requests are decoded on the fly.
-const server = http.createServer((req, res) => {
-  let p = decodeURIComponent((req.url ?? '/').split('?')[0]);
-  if (p.endsWith('/')) p += 'index.html';
-  const file = path.join(root, path.normalize(p));
-  if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
-  if (!fs.existsSync(file) && fs.existsSync(file + '.b64.txt')) {
-    res.writeHead(200, { 'content-type': 'model/gltf-binary' });
-    return res.end(Buffer.from(fs.readFileSync(file + '.b64.txt', 'utf8'), 'base64'));
-  }
-  if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
-}).listen(8811);
+const server = http
+  .createServer((req, res) => {
+    let p = decodeURIComponent((req.url ?? '/').split('?')[0]);
+    if (p.endsWith('/')) p += 'index.html';
+    const file = path.join(root, path.normalize(p));
+    if (!file.startsWith(root)) {
+      res.writeHead(403);
+      return res.end();
+    }
+    if (!fs.existsSync(file) && fs.existsSync(file + '.b64.txt')) {
+      res.writeHead(200, { 'content-type': 'model/gltf-binary' });
+      return res.end(Buffer.from(fs.readFileSync(file + '.b64.txt', 'utf8'), 'base64'));
+    }
+    if (!fs.existsSync(file)) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  })
+  .listen(8811);
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
 const ctx = await browser.newContext({
   viewport: { width: 1280, height: 720 },
   recordVideo: { dir: '/tmp/studio-media', size: { width: 1280, height: 720 } },
@@ -45,10 +61,16 @@ await page.goto('http://127.0.0.1:8811/#studio-preview');
 await page.waitForTimeout(15000);
 await page.screenshot({ path: path.join(out, 'studio-overview.png') });
 for (const floor of ['1', '0', '3']) {
-  await page.getByRole('button', { name: new RegExp(`^Floor ${floor},`) }).first().click();
+  await page
+    .getByRole('button', { name: new RegExp(`^Floor ${floor},`) })
+    .first()
+    .click();
   await page.waitForTimeout(6000);
   // Crop off the project card on the right, which shows sample text in preview mode.
-  await page.screenshot({ path: path.join(out, `studio-floor${floor}.png`), clip: { x: 0, y: 0, width: 940, height: 720 } });
+  await page.screenshot({
+    path: path.join(out, `studio-floor${floor}.png`),
+    clip: { x: 0, y: 0, width: 940, height: 720 },
+  });
 }
 await ctx.close();
 await browser.close();
