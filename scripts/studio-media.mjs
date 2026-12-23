@@ -57,9 +57,15 @@ const ctx = await browser.newContext({
   recordVideo: { dir: '/tmp/studio-media', size: { width: 1280, height: 720 } },
 });
 const page = await ctx.newPage();
+const videoStart = Date.now();
 await page.goto('http://127.0.0.1:8811/#studio-preview');
 await page.waitForTimeout(15000);
 await page.screenshot({ path: path.join(out, 'studio-overview.png') });
+// Where the tour starts in the recording (4 s of overview first), so the clip can be cut there.
+fs.writeFileSync(
+  '/tmp/studio-media/start.txt',
+  String(Math.max(0, (Date.now() - videoStart) / 1000 - 4).toFixed(1)),
+);
 for (const floor of ['1', '0', '3']) {
   await page
     .getByRole('button', { name: new RegExp(`^Floor ${floor},`) })

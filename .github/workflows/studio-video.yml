@@ -50,7 +50,8 @@ jobs:
       - name: Cut the clip
         run: |
           raw=$(ls /tmp/studio-media/*.webm | head -n 1)
-          ffmpeg -v error -y -ss 11 -i "$raw" -t 30 -vf crop=940:720:0:0 \
+          start=$(cat /tmp/studio-media/start.txt 2>/dev/null || echo 11)
+          ffmpeg -v error -y -ss "$start" -i "$raw" -t 30 -vf crop=940:720:0:0 \
             -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -an /tmp/studio-silent.mp4
 
       - uses: actions/checkout@v7
