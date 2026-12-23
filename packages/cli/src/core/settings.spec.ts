@@ -26,6 +26,8 @@ describe('isHivefloorCommand', () => {
     "'C:\\Program Files\\hivefloor\\hivefloor.exe' hook --record",
     'npx --yes hivefloor@0.1.0 hook',
     '/usr/bin/node /lib/node_modules/hivefloor/bin.mjs hook',
+    '/usr/bin/node /home/ada/my-fork/dist/packages/cli/bin.mjs hook',
+    'node "C:\\My Code\\fork\\dist\\packages\\cli\\bin.mjs" hook',
     '/usr/local/bin/node hook',
     '"C:\\Program Files\\nodejs\\node.exe" hook',
   ])('recognises %j', (command) => {
@@ -40,6 +42,8 @@ describe('isHivefloorCommand', () => {
     'node hook',
     '/usr/bin/nodemon hook',
     '/usr/bin/node hook.js',
+    '/usr/bin/node /home/ada/other/bin.mjs hook',
+    '/usr/bin/node /home/ada/my-fork/dist/packages/cli/bin.mjs doctor',
   ])('ignores %j', (command) => {
     expect(isHivefloorCommand(command)).toBe(false);
   });

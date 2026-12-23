@@ -46,9 +46,20 @@ function isBrokenGlobalInstallCommand(command: string): boolean {
 }
 
 /**
- * Tells whether a hook command is one of ours: a word mentioning `hivefloor`
- * followed by `hook`, such as `hivefloor hook`, `"/opt/hivefloor/bin.mjs" hook`
- * or `npx --yes hivefloor@0.1 hook --record`, or the broken command 0.1.0 wrote.
+ * The bundle built in a checkout. A fork's folder can have any name, so its path
+ * need not mention `hivefloor`.
+ */
+const CHECKOUT_BUNDLE = /[\\/]dist[\\/]packages[\\/]cli[\\/]bin\.mjs$/;
+
+function isOurProgram(token: string): boolean {
+  return token.toLowerCase().includes('hivefloor') || CHECKOUT_BUNDLE.test(token);
+}
+
+/**
+ * Tells whether a hook command is one of ours: a word mentioning `hivefloor`, or
+ * the bundle built in a checkout (`dist/packages/cli/bin.mjs`), followed by
+ * `hook`, such as `hivefloor hook`, `"/opt/hivefloor/bin.mjs" hook` or
+ * `npx --yes hivefloor@0.1 hook --record`, or the broken command 0.1.0 wrote.
  *
  * @param command - The `command` of a Claude Code command hook.
  * @returns `true` when Hivefloor added it.
@@ -57,7 +68,7 @@ export function isHivefloorCommand(command: string): boolean {
   const tokens = command.trim().split(/\s+/).map(unquote);
   return (
     isBrokenGlobalInstallCommand(command) ||
-    tokens.some((token, i) => token.toLowerCase().includes('hivefloor') && tokens[i + 1] === 'hook')
+    tokens.some((token, i) => isOurProgram(token) && tokens[i + 1] === 'hook')
   );
 }
 
