@@ -368,36 +368,91 @@ export function studioFloors(
   return [...byFloor.values()].sort((a, b) => a.floor - b.floor);
 }
 
-/** Sample agents for `#studio-preview`: a look at the studio without a database. */
-const PREVIEW_AGENTS: readonly StudioDoc[] = [
-  ['pm-daily', 'Daily reporter', 'HQ', 'Project management', 'done', 'Report sent'],
+/** Sample agents for `#studio-preview`: id, name, project, team, first state, goal. */
+const PREVIEW_ROSTER: readonly (readonly [string, string, string, string, string, string])[] = [
+  ['pm-daily', 'Stand-up chair', 'HQ', 'Conference room', 'done', 'Stand-up held'],
   ['pm-weekly', 'Portfolio planner', 'HQ', 'Project management', 'working', 'Planning the week'],
   ['trends', 'Trend watch', 'Roblox', 'Trend watch', 'done', 'Picked Avalanche Dash'],
   ['builder', 'Game builder', 'Roblox', 'Game dev', 'working', 'Avalanche Dash v2'],
-  ['tester', 'Game tester', 'Roblox', 'QA', 'waiting', 'Waiting for v2'],
+  ['tester', 'Game tester', 'Roblox', 'QA', 'done', 'Tested v2'],
   ['review', 'Weekly review', 'Roblox', 'Producer', 'done', 'Sunday review'],
   ['products', 'Product maker', 'Shop', 'Products', 'paused', 'Paused'],
+  ['pins', 'Pin maker', 'Shop', 'Pinterest', 'paused', 'Paused'],
   ['scout', 'Trend scout', 'Creative lab', 'Trend scouts', 'working', 'Scanning creators'],
   ['designer', 'Designer', 'Creative lab', 'Design studio', 'done', 'Brief ready'],
-].map(([id, name, project, team, state, goal]) => ({
-  id: id ?? '',
-  data: {
-    name,
-    project,
-    team,
-    state,
-    goal,
-    cat: state === 'working' ? 'coding' : undefined,
-    updatedAt: Date.now() - 60_000,
+  ['product', 'Product lead', 'Ma chambre', 'Product', 'working', 'Room plan'],
+  ['ui', 'Designer', 'Ma chambre', 'Design', 'done', 'Mockups ready'],
+  ['writer', 'Post writer', 'Build in public', 'Writers room', 'working', 'Drafting posts'],
+  ['editor', 'Video editor', 'Build in public', 'Edit suite', 'done', 'Tour filmed'],
+];
+
+/** Seconds between two changes of the preview agents. */
+export const PREVIEW_TICK_SEC = 5;
+
+/**
+ * The preview agents at a given tick. Paused agents stay asleep; the others take
+ * turns working, so robots walk between their desks and the beds.
+ *
+ * @param tick - How many {@link PREVIEW_TICK_SEC} periods have passed.
+ * @param now - The time, in ms, to stamp the agents with.
+ * @returns The agents.
+ */
+export function previewAgentsAt(tick: number, now: number = Date.now()): StudioDoc[] {
+  return PREVIEW_ROSTER.map(([id, name, project, team, first, goal], i) => {
+    const state =
+      first === 'paused'
+        ? 'paused'
+        : (i + tick) % 3 === 0
+          ? 'done'
+          : tick === 0
+            ? first
+            : 'working';
+    return {
+      id,
+      data: {
+        name,
+        project,
+        team,
+        state,
+        goal,
+        cat: state === 'working' ? 'coding' : undefined,
+        updatedAt: now - 60_000,
+      },
+    };
+  });
+}
+
+const PREVIEW_EXTRA_PROJECTS: readonly StudioDoc[] = [
+  {
+    id: 'creative',
+    data: {
+      name: 'Creative lab',
+      floor: 3,
+      color: '#f2a65a',
+      teams: ['Trend scouts', 'Design studio'],
+    },
   },
-}));
+  {
+    id: 'ma-chambre',
+    data: { name: 'Ma chambre', floor: 4, color: '#5fc4c9', teams: ['Product', 'Design'] },
+  },
+  {
+    id: 'social',
+    data: {
+      name: 'Build in public',
+      floor: 5,
+      color: '#e9789f',
+      teams: ['Writers room', 'Edit suite'],
+    },
+  },
+];
 
 const PREVIEW_PROJECTS: readonly StudioDoc[] = [
   ...DEFAULT_PROJECTS.map((p) => ({
     id: p.id,
     data: {
       ...p,
-      teams: [...p.teams],
+      teams: p.id === 'hq' ? ['Project management', 'Conference room'] : [...p.teams],
       status: p.id === 'shop' ? 'paused' : 'active',
       summary: 'Sample project for the preview.',
       next: 'Next scheduled run.',
@@ -409,33 +464,36 @@ const PREVIEW_PROJECTS: readonly StudioDoc[] = [
       ],
     },
   })),
-  {
-    id: 'creative',
-    data: {
-      name: 'Creative lab',
-      floor: 3,
-      color: '#f2a65a',
-      teams: ['Trend scouts', 'Design studio'],
-    },
-  },
+  ...PREVIEW_EXTRA_PROJECTS,
 ];
 
 /**
  * A stand-in runtime whose database holds sample projects and agents, for
- * `#studio-preview`.
+ * `#studio-preview`. The agents change every {@link PREVIEW_TICK_SEC} seconds,
+ * so the preview (and the demo video filmed from it) shows robots on the move.
  *
  * @returns The runtime.
  */
 export function previewRuntime(): { use(name: string): Promise<unknown> } {
-  const collections: Record<string, readonly StudioDoc[]> = {
-    projects: PREVIEW_PROJECTS,
-    agents: PREVIEW_AGENTS,
-  };
   const db = {
     collection: (path: string) => ({
       onSnapshot: (next: (snap: Snap) => void): (() => void) => {
-        next({ docs: (collections[path] ?? []).map((d) => ({ id: d.id, data: () => d.data })) });
-        return () => undefined;
+        const emit = (docs: readonly StudioDoc[]): void => {
+          next({ docs: docs.map((d) => ({ id: d.id, data: () => d.data })) });
+        };
+        if (path !== 'agents') {
+          emit(path === 'projects' ? PREVIEW_PROJECTS : []);
+          return () => undefined;
+        }
+        let tick = 0;
+        emit(previewAgentsAt(tick));
+        const timer = setInterval(() => {
+          tick += 1;
+          emit(previewAgentsAt(tick));
+        }, PREVIEW_TICK_SEC * 1000);
+        return () => {
+          clearInterval(timer);
+        };
       },
     }),
   };

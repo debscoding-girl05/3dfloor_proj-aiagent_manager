@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agentKey,
+  previewAgentsAt,
   previewRuntime,
   readLinks,
   readProjects,
@@ -111,6 +112,34 @@ describe('previewRuntime', () => {
     })();
     expect(count).toBeGreaterThan(5);
     expect(await previewRuntime().use('other')).toBeNull();
+  });
+
+  it('fills one project per floor, up to floor 5', async () => {
+    const db = (await previewRuntime().use('db')) as {
+      collection(p: string): {
+        onSnapshot(n: (s: { docs: { id: string; data(): unknown }[] }) => void): () => void;
+      };
+    };
+    let floors: number[] = [];
+    db.collection('projects').onSnapshot((snap) => {
+      floors = readProjects(
+        snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> })),
+      ).map((p) => p.floor);
+    })();
+    expect(floors).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+});
+
+describe('previewAgentsAt', () => {
+  it('keeps paused agents asleep and changes the others over time', () => {
+    const states = (tick: number): string[] =>
+      previewAgentsAt(tick, 0).map((a) => String(a.data['state']));
+    const first = states(1);
+    const later = states(2);
+    expect(first).not.toEqual(later);
+    expect(first.filter((s) => s === 'paused')).toHaveLength(2);
+    expect(later.filter((s) => s === 'paused')).toHaveLength(2);
+    expect(later.some((s) => s === 'working') && later.some((s) => s === 'done')).toBe(true);
   });
 });
 
