@@ -68,6 +68,23 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 await page.clock.install();
+// Run animation frames only when asked, so each captured frame costs one render
+// (the stepped clock alone would fire several per frame).
+await page.addInitScript(() => {
+  let queue = new Map();
+  let next = 1;
+  window.requestAnimationFrame = (cb) => {
+    queue.set(next, cb);
+    return next++;
+  };
+  window.cancelAnimationFrame = (id) => queue.delete(id);
+  window.__studioStep = () => {
+    const due = queue;
+    queue = new Map();
+    const now = performance.now();
+    for (const cb of due.values()) cb(now);
+  };
+});
 await page.goto('http://127.0.0.1:8811/#studio-preview');
 // The project card shows sample text in preview mode: keep it out of the shots.
 await page.addStyleTag({
@@ -76,6 +93,7 @@ await page.addStyleTag({
 // Let the models load: real time for the network, page time for the app.
 for (let i = 0; i < 60; i++) {
   await page.clock.runFor(200);
+  await page.evaluate(() => window.__studioStep());
   await page.waitForTimeout(150);
 }
 
@@ -83,6 +101,7 @@ let frames = 0;
 /** Advances the page by one frame and keeps it . */
 const frame = async () => {
   await page.clock.runFor(1000 / FPS);
+  await page.evaluate(() => window.__studioStep());
   const name = path.join(tmp, 'frames', `${String(frames++).padStart(5, '0')}.jpg`);
   await page.screenshot({
     path: name,
