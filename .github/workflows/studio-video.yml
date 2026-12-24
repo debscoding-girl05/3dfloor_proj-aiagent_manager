@@ -24,7 +24,7 @@ jobs:
   film:
     name: Film the studio and add music
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -44,17 +44,10 @@ jobs:
       - name: Install ffmpeg
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
 
-      # Screenshots go straight to docs/media; the raw recording to /tmp/studio-media.
+      # Screenshots go straight to docs/media; the silent clip to /tmp/studio-media.
       - name: Film the tour
-        timeout-minutes: 5
+        timeout-minutes: 25
         run: node scripts/studio-media.mjs
-
-      - name: Cut the clip
-        run: |
-          raw=$(ls /tmp/studio-media/*.webm | head -n 1)
-          start=$(cat /tmp/studio-media/start.txt 2>/dev/null || echo 11)
-          ffmpeg -v error -y -ss "$start" -i "$raw" -t 30 -vf crop=940:720:0:0 \
-            -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -an /tmp/studio-silent.mp4
 
       - uses: actions/checkout@v7
         with:
@@ -65,7 +58,7 @@ jobs:
       - name: Add music with PostPilot
         working-directory: postpilot
         run: >
-          python3 -m app.music --video /tmp/studio-silent.mp4
+          python3 -m app.music --video /tmp/studio-media/studio-silent.mp4
           --out "$GITHUB_WORKSPACE/docs/media/studio-demo.mp4" --seed ${{ github.run_number }}
 
       - name: Commit the new visuals
